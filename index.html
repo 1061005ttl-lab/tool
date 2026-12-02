@@ -213,17 +213,18 @@ h1{margin:0;font:900 56px/1 "Microsoft JhengHei",sans-serif;letter-spacing:.04em
 [data-theme="yong"] .kicker{font-family:var(--serif);color:var(--gold)}
 [data-theme="yong"] .kicker b{background:var(--gold);height:1px}
 [data-theme="yong"] h1{font:700 56px/1 var(--serif);letter-spacing:.08em;animation:none;
-  background:linear-gradient(180deg,var(--m1),var(--m) 60%,var(--m2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  background:none;color:var(--m);-webkit-text-fill-color:var(--m)} /* 單一釉色，不用漸層 */
 [data-theme="yong"] .logo{border-radius:50%;font-family:var(--serif);color:#fff8e6;animation:none;
   background:radial-gradient(circle at 35% 30%,var(--x1),var(--x) 60%,var(--x2));box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px var(--gold),0 10px 24px -10px var(--x2)}
 [data-theme="yong"] .chip,[data-theme="yong"] .pbtn{background:var(--ypaper);border-color:rgba(199,154,58,.5);border-radius:999px;box-shadow:none;font-family:var(--serif);letter-spacing:.12em;color:var(--m)}
 [data-theme="yong"] .chip em{color:var(--x2)}
-[data-theme="yong"] .card{border-radius:10px;padding-top:30px;background:var(--ypaper);border:1px solid rgba(199,154,58,.55);
-  box-shadow:0 0 0 3px var(--ypaper),0 0 0 4px rgba(199,154,58,.35),0 14px 28px -18px var(--m);backdrop-filter:none}
-[data-theme="yong"] .card::after{inset:0;border-radius:9px;
-  background:var(--huiwen) top 8px left 0/20px 10px repeat-x,var(--ypaper)}
-[data-theme="yong"] .card:hover{box-shadow:0 0 0 3px var(--ypaper),0 0 0 4px var(--gold),0 20px 34px -16px rgba(var(--xr),.6)}
-[data-theme="yong"] .card .sweep{background:linear-gradient(115deg,transparent 40%,rgba(var(--glow),.35) 50%,transparent 60%)}
+[data-theme="yong"] .card{border-radius:10px;padding-top:23px;background:var(--ypaper);border:1px solid rgba(199,154,58,.55);
+  box-shadow:0 12px 26px -20px var(--m);backdrop-filter:none}
+/* 雍正審美是「至純至簡、秀雅」：卡片只留一條細金線，不加外圈金框、金色光暈和回紋（回紋只留在頁面標題下方一條） */
+[data-theme="yong"] .card::after{inset:0;border-radius:9px;background:var(--ypaper)}
+[data-theme="yong"] .card:hover{box-shadow:0 0 0 1px var(--gold),0 16px 28px -18px var(--m)}
+/* 滑過：釉面淡淡的反光（不用金光） */
+[data-theme="yong"] .card .sweep{background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%)}
 [data-theme="yong"] .num{font:700 30px/1 var(--serif);-webkit-text-stroke:0;color:rgba(199,154,58,.45)}
 [data-theme="yong"] .card:hover .num{color:var(--gold)}
 [data-theme="yong"] .t{font-family:var(--serif);letter-spacing:.06em;color:var(--m)}
@@ -460,8 +461,6 @@ h1{margin:0;font:900 56px/1 "Microsoft JhengHei",sans-serif;letter-spacing:.04em
 [data-theme="song"] .card:hover .sweep{opacity:1}
 [data-theme="song"] .card:hover .num{animation:stamp .4s ease-out}
 /* 雍正：描金回紋慢慢流動、編號轉金 */
-@keyframes hw{to{background-position:40px 8px,0 0}}
-[data-theme="yong"] .card:hover::after{animation:hw 2.4s linear infinite}
 /* 平面主題：.sweep 預設關掉，各自打開 */
 [data-flat] .card .sweep{display:none;opacity:0;transform:none}
 [data-flat] .card:hover .sweep{opacity:1}
@@ -978,7 +977,7 @@ var GROUPS = [
   function size(){ W=innerWidth; H=innerHeight; cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px'; cx.setTransform(dpr,0,0,dpr,0,0);
     fv.width=W*dpr; fv.height=H*dpr; fv.style.width=W+'px'; fv.style.height=H+'px'; fx.setTransform(dpr,0,0,dpr,0,0);
     var n=Math.round(W*H/16000); P=[]; for(var i=0;i<n;i++) P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35}); }
-  // 宋＝滑鼠走過留下暈開的墨點；雍正＝背景走過裂出開片（金絲鐵線），在卡片上走過滴下窯變流釉
+  // 宋＝滑鼠走過留下暈開的墨點；雍正＝背景走過浮現開片（金絲鐵線，見下方 CK），在卡片上走過滴下窯變流釉
   var T=[], LX=-999, LY=-999;
   addEventListener('resize',size); size();
   addEventListener('mousemove',function(e){ M.x=e.clientX; M.y=e.clientY;
@@ -988,15 +987,56 @@ var GROUPS = [
     if(th!=='song'&&th!=='yong') return;
     var d=Math.hypot(M.x-LX,M.y-LY); if(d<(th==='song'?14:26)) return; LX=M.x; LY=M.y;
     if(th==='song') T.push({k:'ink',x:M.x+(Math.random()-.5)*6,y:M.y+(Math.random()-.5)*6,r:2,R:16+Math.random()*30,a:.26});
-    else { var arms=4+Math.floor(Math.random()*3);
-      for(var a=0;a<arms;a++){ var ang=Math.random()*Math.PI*2, x=M.x+scrollX, y=M.y+scrollY, pts=[[x,y]], segs=2+Math.floor(Math.random()*3);
-        for(var k=0;k<segs;k++){ ang+=(Math.random()-.5)*.9; var L=6+Math.random()*12; x+=Math.cos(ang)*L; y+=Math.sin(ang)*L; pts.push([x,y]); }
-        T.push({k:'crack',pts:pts,gold:Math.random()<.45,life:1,grow:0}); } }
+    else CK.reveal(M.x,M.y);
     if(T.length>320) T.splice(0,T.length-320); });
   function rgbVar(n,d){ return (getComputedStyle(document.documentElement).getPropertyValue(n).trim()||d); }
   function rgb(h){ var m=String(h).trim().match(/^#(..)(..)(..)$/); return m?parseInt(m[1],16)+','+parseInt(m[2],16)+','+parseInt(m[3],16):'120,80,120'; }
+  // ── 雍正開片（仿哥釉「金絲鐵線」）：照真實開片的樣子先算好整個畫面的開片網，滑鼠經過時那一帶才浮現，再慢慢淡去。
+  //    真實開片的特徵（對照宋代哥窯瓶近照與裂紋研究）：封閉的網、格子大小平均、交會處多是丁字形（新裂紋碰到舊裂紋就停）、
+  //    線長而微彎；先裂出較大格的深色「鐵線」，格子裡再細分出較細較淡的黃褐「金絲」；裂紋在釉層裡，邊緣略柔。
+  //    做法：把畫面當成一塊釉面反覆切開（每刀大致垂直於格子的長邊，自然形成丁字交會和平均的格子），再用平滑的扭曲場讓線微彎。
+  var CK={pieces:null,grid:null,act:[],spots:[],w:0,h:0,B:50,
+    warp:function(x,y){ return [x+6*Math.sin(y/53+1.3)+2.5*Math.sin((x+y)/31+.4)+1.6*Math.sin(x/9.5+y/13+.7), y+6*Math.sin(x/47+2.1)+2.5*Math.sin((x-y)/37+5.2)+1.6*Math.sin(y/10.5-x/12+2.9)]; },
+    build:function(){ var self=this, w=W, h=H, pieces=[], grid={}, IRON=3800, GOLD=1100;
+      this.w=w; this.h=h; this.act=[]; this.spots=[];
+      function area(P){ var s=0; for(var i=0;i<P.length;i++){ var a=P[i], b=P[(i+1)%P.length]; s+=a[0]*b[1]-b[0]*a[1]; } return Math.abs(s)/2; }
+      function addSeg(a,b,lv){ var L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.max(1,Math.ceil(L/10)), pts=[];
+        for(var i=0;i<=n;i++){ var t=i/n; pts.push(self.warp(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)); }
+        for(var j=0;j<pts.length-1;j+=2){ var seg=pts.slice(j,Math.min(j+3,pts.length)), m=seg[Math.floor(seg.length/2)],
+            pc={pts:seg,lv:lv,mx:m[0],my:m[1],life:0,t0:0}, key=Math.floor(m[0]/self.B)+','+Math.floor(m[1]/self.B);
+          pieces.push(pc); (grid[key]=grid[key]||[]).push(pc); } }
+      function cut(P){ var A0=area(P); if(A0<GOLD) return; if(A0<IRON&&Math.random()<.4) return; // 留一些較大的格子，金絲不要太密
+        var cx0=0,cy0=0; P.forEach(function(p){ cx0+=p[0]; cy0+=p[1]; }); cx0/=P.length; cy0/=P.length;
+        var sxx=0,syy=0,sxy=0; P.forEach(function(p){ var dx=p[0]-cx0, dy=p[1]-cy0; sxx+=dx*dx; syy+=dy*dy; sxy+=dx*dy; });
+        var ang=.5*Math.atan2(2*sxy,sxx-syy)+Math.PI/2+(Math.random()-.5)*.45, r=Math.sqrt(A0)*.2,
+            ox=cx0+(Math.random()-.5)*r, oy=cy0+(Math.random()-.5)*r, dx=Math.cos(ang), dy=Math.sin(ang), A=[], Bp=[], ip=[];
+        for(var i=0;i<P.length;i++){ var p=P[i], q=P[(i+1)%P.length], sp=(p[0]-ox)*dy-(p[1]-oy)*dx, sq=(q[0]-ox)*dy-(q[1]-oy)*dx;
+          if(sp>=0) A.push(p); else Bp.push(p);
+          if((sp>=0)!==(sq>=0)){ var t=sp/(sp-sq), m=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]; A.push(m); Bp.push(m); ip.push(m); } }
+        if(ip.length!==2||A.length<3||Bp.length<3) return;
+        addSeg(ip[0],ip[1],A0>IRON?0:1); cut(A); cut(Bp); }
+      cut([[-30,-30],[w+30,-30],[w+30,h+30],[-30,h+30]]);
+      this.pieces=pieces; this.grid=grid; },
+    reveal:function(x,y){ if(!this.pieces||this.w!==W||this.h!==H) this.build();
+      var R=85, now=performance.now(), B=this.B, gx=Math.floor(x/B), gy=Math.floor(y/B);
+      for(var i=gx-2;i<=gx+2;i++) for(var j=gy-2;j<=gy+2;j++){ var L=this.grid[i+','+j]; if(!L) continue;
+        for(var k=0;k<L.length;k++){ var p=L[k], d=Math.hypot(p.mx-x,p.my-y); if(d>R||p.life>.35) continue;
+          if(p.life<=0) this.act.push(p); p.life=1; p.t0=now+d*3+(p.lv?260:0)+Math.random()*60; } }
+      this.spots.push({x:x,y:y,life:1}); if(this.spots.length>60) this.spots.shift(); },
+    draw:function(){ if(!this.pieces) return; var now=performance.now(), c=cx;
+      for(var s=this.spots.length-1;s>=0;s--){ var sp=this.spots[s]; sp.life-=.004; if(sp.life<=0){ this.spots.splice(s,1); continue; }
+        var g=c.createRadialGradient(sp.x,sp.y,0,sp.x,sp.y,90); g.addColorStop(0,'rgba(196,184,156,'+(sp.life*.07)+')'); g.addColorStop(1,'rgba(196,184,156,0)');
+        c.fillStyle=g; c.beginPath(); c.arc(sp.x,sp.y,90,0,7); c.fill(); }
+      c.lineCap='round'; c.lineJoin='round';
+      for(var i=this.act.length-1;i>=0;i--){ var p=this.act[i]; if(now<p.t0) continue; p.life-=.0026; if(p.life<=0){ p.life=0; this.act.splice(i,1); continue; }
+        var a=Math.min(1,(now-p.t0)/220)*Math.min(1,p.life*1.6), P=p.pts;
+        c.beginPath(); c.moveTo(P[0][0],P[0][1]); for(var k=1;k<P.length;k++) c.lineTo(P[k][0],P[k][1]);
+        if(p.lv===0){ c.strokeStyle='rgba(58,44,36,'+(a*.14)+')'; c.lineWidth=2.6; c.stroke(); c.strokeStyle='rgba(52,40,34,'+(a*.72)+')'; c.lineWidth=1.1; c.stroke(); }
+        else { c.strokeStyle='rgba(196,160,96,'+(a*.12)+')'; c.lineWidth=1.8; c.stroke(); c.strokeStyle='rgba(180,142,80,'+(a*.5)+')'; c.lineWidth=.7; c.stroke(); } } }
+  };
   function trail(th){
     fx.clearRect(0,0,W,H);
+    if(th==='yong') CK.draw();
     var ink=rgbVar('--inkr','43,38,34'), cel=rgbVar('--cel','143,179,169');
     // 流釉顏色跟著目前選的釉色：主色、點綴色、深淺各一
     var GL=th==='yong'?[rgb(rgbVar('--m')),rgb(rgbVar('--x')),rgb(rgbVar('--m1')),rgb(rgbVar('--x2'))]:null;
@@ -1004,10 +1044,6 @@ var GROUPS = [
       if(p.k==='ink'){ p.r+=(p.R-p.r)*.06; p.a*=.975; if(p.a<.01){ T.splice(i,1); continue; }
         var g=fx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r); g.addColorStop(0,'rgba('+ink+','+p.a+')'); g.addColorStop(.6,'rgba('+cel+','+(p.a*.5)+')'); g.addColorStop(1,'rgba('+cel+',0)');
         fx.fillStyle=g; fx.beginPath(); fx.arc(p.x,p.y,p.r,0,7); fx.fill(); }
-      else if(p.k==='crack'){ p.grow=Math.min(1,p.grow+.12); p.life-=.006; if(p.life<=0){ T.splice(i,1); continue; }
-        var n=Math.max(1,Math.round((p.pts.length-1)*p.grow)), ox=scrollX, oy=scrollY;
-        cx.strokeStyle=p.gold?'rgba(190,140,40,'+(p.life*.9)+')':'rgba(40,32,28,'+(p.life*.7)+')'; cx.lineWidth=p.gold?.8:1.3;
-        cx.beginPath(); cx.moveTo(p.pts[0][0]-ox,p.pts[0][1]-oy); for(var k=1;k<=n;k++) cx.lineTo(p.pts[k][0]-ox,p.pts[k][1]-oy); cx.stroke(); }
       else { if(!p.el.isConnected){ T.splice(i,1); continue; }
         p.tr.push([p.x,p.y,p.r]); if(p.tr.length>26) p.tr.shift();
         p.y+=p.vy; p.vy+=.012; p.r*=.995; p.x+=Math.sin(p.y/18)*.25; p.life-=.0065; if(p.life<=0){ T.splice(i,1); continue; }
