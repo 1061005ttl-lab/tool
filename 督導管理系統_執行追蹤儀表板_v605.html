@@ -716,7 +716,9 @@ const APP_BUILD = { ver: 'v605', time: '2026-12-03 16:37' };
         .sv-ent-act.busy:disabled { background: #fff; color: #166534; border-color: #15803d; }
         .sv-ent-bar { display: none; width: 80%; height: 10px; border-radius: 5px; background: #dcfce7; margin-top: 0.45rem; overflow: hidden; } .sv-ent-act.busy .sv-ent-bar { display: block; } .sv-ent-bar i { display: block; height: 100%; width: 0; background: #16a34a; transition: width 0.3s; }
         .sv-ent-main.busy .sv-ent-row, .sv-ent-main.busy .sv-ent-na { opacity: 0.45; pointer-events: none; }
-        .sv-autodl-ad a { color: #2563eb; font-weight: 600; white-space: nowrap; }
+        .sv-autodl-ad { font-size: 15px; color: #64748b; } .sv-autodl-ad a { color: #2563eb; font-weight: 600; white-space: nowrap; }
+        .sv-autodl-ad.warn { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-weight: 600; padding: 0.3rem 0.7rem; border-radius: 0.5rem; }
+        #sv-dl-mon-row { display: inline-flex; align-items: center; gap: 0.6rem; margin-right: 0.6rem; }
         .sv-ent-cols > .sv-ent-need, .sv-ent-cols > .sv-ent-files { margin-top: 0; padding: 0.7rem 1rem; }
         .sv-ent-cols .sv-ent-nf { justify-content: flex-start; margin-top: 0.3rem; }
         .upload-box { padding-top: 1.4rem; padding-bottom: 1.1rem; } .upload-box .sv-ent-skip { margin-top: 0.7rem; }
@@ -4118,7 +4120,7 @@ const APP_BUILD = { ver: 'v605', time: '2026-12-03 16:37' };
                     <button type="button" class="sv-ent-act sv-ent-rd" id="sv-read-btn"><span class="t">📂 讀最新 3 個月</span><span class="d">讀資料夾現有的檔，不下載</span></button>
                     <button type="button" class="sv-ent-act sv-ent-dl" id="sv-dl-all-btn"><span class="t">⬇ 下載三個檔</span><span class="d"></span><span class="sv-ent-bar"><i></i></span></button>
                 </div>
-                <div class="sv-ent-na" id="sv-dl-mon-row"><span>要下載的月份</span><span class="sv-dl-mon" id="sv-dl-mon" role="group" aria-label="下載哪個月"><button type="button" data-mon="0">本月</button><button type="button" data-mon="-1">上月</button></span><span class="sv-autodl-ad" id="sv-autodl-ad">｜想自動存好再讀？<a href="儀表板自動下載外掛.zip" download title="解壓縮 → chrome://extensions 開「開發人員模式」→「載入未封裝項目」選資料夾 → 回來按 F5">⬇ 裝自動下載外掛</a></span></div><!-- 沒裝外掛才顯示 -->
+                <div class="sv-ent-na"><span id="sv-dl-mon-row"><span>要下載的月份</span><span class="sv-dl-mon" id="sv-dl-mon" role="group" aria-label="下載哪個月"><button type="button" data-mon="0">本月</button><button type="button" data-mon="-1">上月</button></span></span><span class="sv-autodl-ad" id="sv-autodl-ad"></span></div><!-- 本月／上月：沒裝外掛才顯示；外掛那一行永遠看得到（使用者 2026-12-03：裝過的人也要拿得到新版、轉給同事） -->
                 <div class="sv-dl-all-msg" id="sv-dl-all-msg"></div>
             </div>
             <div class="sv-ent-cols">
@@ -6033,7 +6035,7 @@ const APP_BUILD = { ver: 'v605', time: '2026-12-03 16:37' };
         const off = svDlMon(), [a, b] = svDlMonthRange(off);
         const urls = [svDlUrl('task', a, b), svDlUrl('customer'), svDlUrl('checkin', a, b)];
         let blocked = 0; urls.forEach(u => { let w = null; try { w = window.open(u, '_blank'); } catch (e) { w = null; } if (!w) blocked++; });
-        svDlNote(blocked ? `瀏覽器擋了 ${blocked} 個下載：請點網址列最右邊的 🚫 圖示，選「一律允許彈出式視窗」，再按一次「下載」` : `已開始下載 3 個檔案；下載好放進 ${svDlYm(off)} 資料夾，再按左邊「讀」`, !!blocked);
+        svDlNote(blocked ? `瀏覽器擋了 ${blocked} 個下載：請點網址列最右邊的 🚫 圖示，選「一律允許彈出式視窗」，再按一次「下載」` : `已開始下載 3 個檔案；下載好放進 ${svDlYm(off)} 資料夾，再按「📂 讀」`, !!blocked);
         log('APP', `三個一起下載：${a}～${b}，被擋 ${blocked} 個`);
     }
     /* v603（使用者 2026-12-03：有的主管連下載、放進資料夾都嫌麻煩；外掛要跟「我的問卷匯出」分開）：
@@ -6048,6 +6050,8 @@ const APP_BUILD = { ver: 'v605', time: '2026-12-03 16:37' };
     //   已允許讀資料夾時按鈕寫出實際月份、「現有：…（幾號幾點存的）」；還沒允許就寫「最新 N 個月」。下載中其他控制鎖住、可取消（取消＝不存檔，資料夾不變）。
     //   存檔順序改成新檔全部寫好才刪同月同種舊檔（v604 先刪後寫，寫到一半出錯會新舊都沒有）；抓回 0 位元組當失敗、不覆蓋；寫入出錯把這次新建的檔收掉，舊檔原樣留著。
     function svAutoDlOn() { return document.documentElement.hasAttribute('data-svdl'); }
+    const SV_AUTODL_LATEST = 'v2';   // 目前外掛最新版（外掛改版時這裡跟著改）；外掛在 <html data-svdl> 回報的版號比它舊，入口就黃底提醒換新版
+    function svVerCmp(a, b) { const p = s => (String(s).match(/\d+/g) || []).map(Number), x = p(a), y = p(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; }   // 照數字比：v1 < v2 < v10
     const SV_AUTODL_FILL = [['工作管理', 'task'], ['打卡異常', 'checkin']];
     function svYmShift(ym, d) { const y = +ym.slice(0, 4), m = +ym.slice(4) - 1 + d, dt = new Date(y, m, 1); return dt.getFullYear() + String(dt.getMonth() + 1).padStart(2, '0'); }
     // 按鈕上的「讀幾月～幾月」：arr＝實際會讀的月份（已知時）；不知道（還沒允許讀資料夾）就寫「最新 N 個月」
@@ -6076,7 +6080,11 @@ const APP_BUILD = { ver: 'v605', time: '2026-12-03 16:37' };
         const on = svAutoDlOn(), n = svYmN(), ym = svDlYm(0), prev = svYmShift(ym, -1), seq = ++svAutoDlUiSeq, mo = x => +x.slice(4) + ' 月';
         const rdBtn = document.getElementById('sv-read-btn'), dlBtn = document.getElementById('sv-dl-all-btn'), monRow = document.getElementById('sv-dl-mon-row'), have = document.getElementById('sv-dir-have');
         svEntYmShown = ym;
-        if (monRow) monRow.style.display = on ? 'none' : '';   // .sv-ent-na 有自己的 display，hidden 蓋不掉
+        if (monRow) monRow.style.display = on ? 'none' : '';   // 它有自己的 display，hidden 蓋不掉
+        { const ad = document.getElementById('sv-autodl-ad'), cur = document.documentElement.getAttribute('data-svdl') || '', old = on && svVerCmp(cur, SV_AUTODL_LATEST) < 0;   // 外掛那一行永遠看得到
+            const lk = t => `<a href="儀表板自動下載外掛.zip" download title="解壓縮 → chrome://extensions 開「開發人員模式」→「載入未封裝項目」選資料夾 → 回來按 F5">⬇ ${t}</a>`;
+            if (ad) { ad.classList.toggle('warn', old);
+                ad.innerHTML = !on ? '想按一次就自動下載？' + lk('下載自動下載外掛') : old ? `自動下載外掛有新版 ${SV_AUTODL_LATEST}：${lk('下載')}，解壓縮蓋掉舊資料夾，在 chrome://extensions 按 ↻` : `自動下載外掛 ${esc(cur)} ✓　${lk('重新下載')}`; } }
         svDlMonMark();
         let h = null, sc = null, fill = [];
         if (SV_DIR_OK) try {   // 已經允許過才看得到資料夾內容（不跳詢問）；看不到就按下去時再判斷
@@ -6099,11 +6107,11 @@ const APP_BUILD = { ver: 'v605', time: '2026-12-03 16:37' };
         const pick = !SV_DIR_OK || !h;
         setBtn(rdBtn, '📂 ' + (pick ? '選資料夾，' : '') + svReadRangeTxt(L && L.length ? (n ? L.slice(-n) : L) : null, n), '讀資料夾現有的檔，不下載', gone);
         if (!on) { const o = svDlMon(), dy = svDlYm(o);
-            setBtn(dlBtn, `⬇ 下載 ${mo(dy)}的三個檔`, `下載好 → 自己放進 ${dy} 資料夾 → 再按左邊「讀」`, false); return; }
+            setBtn(dlBtn, `⬇ 下載 ${mo(dy)}的三個檔`, `下載好 → 自己放進 ${dy} 資料夾 → 再按「📂 讀」`, false); return; }
         const after = L ? [...new Set(L.concat(ym))].sort() : null, jobs = 3 + fill.length;
         const rd = n === 1 ? '讀 ' + mo(ym) : svReadRangeTxt(after ? (n ? after.slice(-n) : after) : null, n);
         setBtn(dlBtn, (fill.length ? `⚡ 補 ${mo(prev)}＋下載 ${mo(ym)}，再` : `⚡ 下載 ${mo(ym)}，再`) + rd,
-            (fill.length ? `${mo(prev)}的${fill.join('、')}補成整月；客戶資料不動` : `從業務王系統抓今天的 ${mo(ym)}，換掉舊檔`) + `（約 ${jobs % 2 ? Math.floor(jobs / 2) + ' 分半' : jobs / 2 + ' 分鐘'}）`, gone);
+            (fill.length ? `補 ${mo(prev)}${fill.join('、')}；客戶資料不動` : `從業務王系統抓今天的 ${mo(ym)}，換掉舊檔`) + `（約 ${jobs % 2 ? Math.floor(jobs / 2) + ' 分半' : jobs / 2 + ' 分鐘'}）`, gone);
     }
     function svAutoDlFetch(url) {
         return new Promise(res => {
