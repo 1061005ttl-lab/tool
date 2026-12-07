@@ -1,0 +1,1240 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>客戶檢查表</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+/* Layout: 單欄作業台。匯入列 → 固定頁籤＋進度 → 目前頁籤的修正清單（每家店一張卡片）。米黃色系。 */
+:root{
+  color-scheme:light;
+  --bg:#fbf7ea; --surface:#fffdf6; --surface2:#f4ecd6; --ink:#3d3629; --muted:#7a705a; --line:#e9e0c6;
+  --accent:#4d7a6a; --accent-ink:#fffdf6; --accent-soft:#eef2dc;
+  --ok:#4a7a30; --ok-bg:#e8f0cf; --warn:#9a5d12; --warn-bg:#faeac4; --err:#b0432f; --err-bg:#f8dfd3;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+html{background:var(--bg);font-size:var(--fs,120%)}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:1rem;line-height:1.6;padding-block:22px 60px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.wrap{max-width:none;margin:0;display:flex;flex-direction:column;gap:14px;min-width:0}
+h1{font-size:1.5rem;line-height:1.25;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:1.15rem;margin:0;font-weight:700}
+h3{font-size:1rem;margin:18px 0 8px}
+header p{margin:4px 0 0;color:var(--muted);max-width:66ch}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)} .mono{font-family:var(--font-mono)}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:14px;background:var(--surface);padding:30px 20px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop svg{width:36px;height:36px;color:var(--accent)} .drop strong{font-size:1.05rem} .drop span{color:var(--muted);font-size:.9rem}
+.drop.compact{flex-direction:row;justify-content:space-between;padding:12px 16px;text-align:left;gap:12px;flex-wrap:wrap}
+.drop.compact svg{display:none}
+.meta{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;min-width:0}
+.meta b{font-family:var(--font-mono);font-weight:500}.meta .fname{font-weight:700;overflow-wrap:anywhere}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 14px;font-weight:500}
+.btn:hover:not(:disabled){border-color:var(--accent)} .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.1)} .btn:disabled{opacity:.45;cursor:not-allowed} .btn.sm{padding:3px 10px;font-size:.92rem} .btn.lg{padding:10px 20px;font-size:1rem}
+.status{color:var(--muted);font-size:.9rem} .status.err{color:var(--err);background:var(--err-bg);padding:10px 14px;border-radius:8px}
+.intro{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.intro h2{margin-bottom:8px;font-size:1rem}
+/* 固定頁籤與進度 */
+.sticky{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-top:6px}
+.tabs{display:flex;gap:2px;overflow-x:auto;border-bottom:2px solid var(--line);scrollbar-width:thin}
+.tab{border:0;background:transparent;padding:9px 13px 8px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;font-weight:500;color:var(--muted);display:flex;gap:6px;align-items:center}
+.tab:hover{color:var(--ink)} .tab.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:700;background:var(--surface)}
+.bd{font-family:var(--font-mono);font-size:.9rem;padding:0 7px;border-radius:99px;line-height:1.5}
+.bd.warn{background:var(--warn-bg);color:var(--warn)} .bd.ok{background:var(--ok-bg);color:var(--ok)}
+.prog{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:7px 2px;font-size:.88rem;color:var(--muted)}
+.prog b{color:var(--ink);font-family:var(--font-mono);font-weight:500}
+.bar{flex:1 1 120px;min-width:90px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+#pane{scroll-margin-top:120px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;padding-bottom:6px}
+.phead{padding:16px 18px 6px} .phead h2 .cnt{font-size:.92rem;font-weight:500;color:var(--muted);margin-left:10px}
+.right{margin:6px 0 0;color:var(--muted);font-size:.9rem;max-width:90ch} .right b{color:var(--ink)}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 18px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:8px}
+.leadhint{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 18px;padding:10px 14px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:8px;font-size:.95rem}.leadhint:empty{display:none}.leadhint b{font-weight:700}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:5px 12px;font-size:.86rem;border-right:1px solid var(--line)} .seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+.in{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.toolbar .in{width:min(240px,100%)} input.in.mono{font-family:var(--font-mono)}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 18px;background:var(--accent-soft);font-size:.9rem}
+#list{display:flex;flex-direction:column;gap:12px;padding:14px 18px 6px}
+.gc{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.gc[data-status="done"]{border-color:var(--ok)} .gc[data-status="skip"]{opacity:.7}
+.gc-head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.gc-head .sel{align-self:center} .gc-title{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.gc-title strong{overflow-wrap:anywhere} .code{font-size:.92rem;color:var(--muted);overflow-wrap:anywhere}
+.gc-meta{color:var(--muted);font-size:.9rem;flex:1 1 200px;min-width:0} .gc-meta .rows{margin-left:10px;font-family:var(--font-mono)}
+.gc-issue{color:var(--warn);font-size:.9rem;font-weight:500}
+.chip{font-size:.9rem;font-weight:700;padding:1px 9px;border-radius:99px;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.mute{background:var(--surface2);color:var(--muted)} .chip.sm{font-size:.88rem;padding:0 7px}
+.tbl{overflow-x:auto;max-width:100%} .tbl.tall{max-height:64vh;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:6px 11px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--surface2);font-weight:700;position:sticky;top:0}
+.num{text-align:right;font-family:var(--font-mono)} th.num{font-family:var(--font-body)}
+tr.sub td{background:var(--surface2);font-weight:700}
+.lt td{padding:5px 11px} .lv{font-family:var(--font-mono);font-weight:700;padding:0 8px;border-radius:5px;background:var(--surface2)}
+.lv.s{background:var(--ok-bg);color:var(--ok)} .lv.a{background:var(--err-bg);color:var(--err)} .chg{margin-left:8px;font-size:.9rem;color:var(--warn);font-weight:700}
+.flds{display:flex;flex-wrap:wrap;gap:12px} .fld{display:flex;flex-direction:column;gap:3px;min-width:min(280px,100%);flex:1 1 280px}
+.fld label{font-size:.88rem;color:var(--muted);font-weight:700} .cur{font-size:.92rem;color:var(--muted)} .bad{color:var(--err);overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center} .chips .lbl{font-size:.88rem;color:var(--muted)}
+.chipbtn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:2px 10px;font-family:var(--font-mono);font-size:.92rem}
+.chipbtn:hover{border-color:var(--accent)} .chipbtn small{margin-left:6px;font-family:var(--font-body);color:var(--muted)}
+.hintline{margin:0;font-size:.9rem;color:var(--muted)} .warnline{color:var(--warn)}
+.gc-msg{display:flex;flex-direction:column;gap:2px;font-size:.86rem}
+.m.ok{color:var(--ok)} .m.warn{color:var(--warn)} .m.err{color:var(--err)}
+.gc-acts{display:flex;gap:8px;flex-wrap:wrap}
+mark.ws{background:var(--warn-bg);color:var(--warn);border-radius:3px;padding:0 2px;font-family:var(--font-mono)}
+.pager{display:flex;gap:12px;align-items:center;justify-content:center;padding:10px;color:var(--muted);font-size:.88rem}
+.empty{padding:34px 18px;text-align:center;color:var(--muted)}
+.warnc{color:var(--warn)!important}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 18px 14px;padding:0;list-style:none;counter-reset:s}
+.flow li{counter-increment:s;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.88rem;color:var(--muted)}
+.flow li b{display:block;color:var(--ink)} .flow li b::before{content:counter(s) ". "}
+.panel>.tbl{margin:0 0 4px} .foot{margin:8px 18px;color:var(--muted);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;padding:8px 18px}
+.stats div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:flex;flex-direction:column}
+.stats b{font-family:var(--font-mono);font-size:1.5rem;font-weight:500} .stats span{font-size:.88rem;color:var(--muted)}
+.exp-acts{display:flex;flex-wrap:wrap;gap:10px;padding:8px 18px}
+.panel>h3,.panel>#recheck,.panel>.steps,.panel>.hintline{margin-left:18px;margin-right:18px}
+.panel>#recheck{margin-top:0} .steps{padding-left:22px} .steps li{margin:3px 0}
+.warnbox{margin-top:12px;border:1px solid var(--warn);background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:.88rem}
+.warnbox ul{margin:6px 0 0;padding-left:20px}
+.rw{display:grid;grid-template-columns:24px minmax(170px,1fr) minmax(240px,1.5fr) minmax(70px,auto);gap:6px 14px;align-items:start;padding:10px 4px;border-bottom:1px solid var(--line)}
+.rw:last-child{border-bottom:0} .rw[data-status="done"]{background:var(--accent-soft)}
+input.ck{width:18px;height:18px;margin:3px 0 0;accent-color:var(--accent)}
+.who strong{overflow-wrap:anywhere} .xs{font-size:.88rem}
+.fix{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ff{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .ff .in{flex:1 1 180px} .ff .bad{max-width:100%}
+.rw{padding:3px 6px;align-items:center;gap:4px 12px;grid-template-columns:24px minmax(280px,1.2fr) minmax(420px,1.8fr) minmax(180px,1fr);font-size:.9rem}
+.rw .in{padding:3px 8px} .rw input.ck{margin:0}
+.fix{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ff{flex:1 1 260px;flex-wrap:nowrap} .ff .bad{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rwh{display:grid;grid-template-columns:24px minmax(280px,1.2fr) minmax(420px,1.8fr) minmax(180px,1fr);gap:12px;padding:6px;margin:0 18px;background:var(--surface2);font-weight:700;font-size:.9rem}
+#list{gap:0;padding:0 18px 6px} .who{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arr{color:var(--muted)} .scope{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--muted)} .scope .in{padding:2px 8px}
+.tabs{overflow-y:hidden}
+body.loaded{padding-block:10px 40px} body.loaded header{display:none} body.loaded .wrap{gap:8px}
+.drop.compact{padding:8px 14px;border-width:1px} .drop.compact .meta b:first-child{font-size:1.05rem}
+.phead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:10px 18px 4px} .phead .right{margin:0} .right .more{display:inline-block;margin:0 0 0 12px;vertical-align:top}
+.toolbar{margin-top:4px;padding:6px 18px} .vm{font-size:.9rem;min-height:1.2em} .gc-head .vm{margin-left:auto}
+.tip{margin-left:6px;color:var(--muted);cursor:help}
+.more{margin-top:6px;font-size:.88rem;color:var(--muted)} .more summary{cursor:pointer}
+.bulkset{display:flex;gap:6px;align-items:center;font-size:.88rem}
+.gc[data-status="done"]{background:var(--accent-soft)}
+/* v8：營業處所／地址／訪員欄 */
+.rw,.rwh{grid-template-columns:24px minmax(210px,1.25fr) 112px minmax(180px,1.2fr) minmax(220px,1.15fr) minmax(320px,1.8fr) minmax(100px,.8fr);grid-template-areas:"ck who org addr vis fix vm"}
+.rw>input.ck{grid-area:ck}.rw>.who{grid-area:who}.rw>.org{grid-area:org}.rw>.addr{grid-area:addr}.rw>.vis{grid-area:vis}.rw>.fix{grid-area:fix}.rw>.vm{grid-area:vm}
+.rwh>:nth-child(1){grid-area:ck}.rwh>:nth-child(2){grid-area:who}.rwh>:nth-child(3){grid-area:org}.rwh>:nth-child(4){grid-area:addr}.rwh>:nth-child(5){grid-area:vis}.rwh>:nth-child(6){grid-area:fix}.rwh>:nth-child(7){grid-area:vm}
+.rw>*,.rwh>*{min-width:0}
+.org{line-height:1.35;font-size:.86rem}.org b{font-weight:700}.org span{display:block;color:var(--muted)}
+.addr{font-size:.92rem;line-height:1.4;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.none{color:var(--muted);opacity:.75}
+.vis{display:flex;align-items:center;gap:4px;position:relative;font-size:.9rem}
+.pp{display:inline-flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;background:var(--surface2);border-radius:6px;padding:1px 8px}
+.pp>span{overflow:hidden;text-overflow:ellipsis}
+.pp i{flex:none;font-style:normal;font-size:.88rem;font-weight:700;line-height:1.5;padding:0 4px;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
+.vmore{flex:none}
+.vmore>summary{list-style:none;cursor:pointer;white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:0 7px;font-family:var(--font-mono);font-size:.88rem}
+.vmore>summary::-webkit-details-marker{display:none}
+.vmore[open]>summary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.vpop{position:absolute;left:0;top:calc(100% + 4px);z-index:15;width:max-content;min-width:100%;max-width:min(360px,86vw);max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--accent);border-radius:10px;box-shadow:0 8px 24px rgba(61,54,41,.18);padding:6px 12px}
+.vpop p{margin:0 0 2px;font-size:.86rem;color:var(--muted)}
+.vpop ul{list-style:none;margin:0;padding:0}
+.vpop li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:3px 0;border-top:1px solid var(--line)}
+.vpop li i{font-style:normal;font-size:.88rem;font-weight:700;text-align:center;border-radius:4px;background:var(--accent);color:var(--accent-ink)}
+.vpop li i:empty{background:none}
+.vpop li small{color:var(--muted);font-family:var(--font-mono)}
+.bulkset,.bulkset .btn{white-space:nowrap}.toolbar .bulkset .in{width:200px}
+/* 結束營業 */
+.vm{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.shopacts{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.shopbtn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:0 8px;font-size:.86rem;color:var(--muted);line-height:1.7}
+.shopbtn:hover{border-color:var(--err);color:var(--err)}
+.shopbtn.undo{color:var(--accent);border-color:var(--accent)}.shopbtn.undo:hover{background:var(--accent-soft);color:var(--accent)}
+.shopbtn.arm{background:var(--err);border-color:var(--err);color:#fff;font-weight:700}
+.rw.closed{background:var(--surface2)}.rw.closed .who strong{text-decoration:line-through}
+.shoplist{padding:0 18px 6px}.panel>h3{margin-top:14px}.rw.shop .fix{color:var(--muted);font-size:.92rem}
+/* 通路別／型態欄 */
+.rw,.rwh{grid-template-columns:24px minmax(200px,1.2fr) 140px 112px minmax(160px,1.1fr) minmax(190px,1.05fr) minmax(280px,1.5fr) minmax(90px,.6fr);grid-template-areas:"ck who ct org addr vis fix vm"}
+.rw>.ct,.rwh>.cth{grid-area:ct}.ct{line-height:1.35;font-size:.86rem;overflow-wrap:anywhere}.ct b,.ct span{display:block}.ct span{color:var(--muted)}
+.rwh>:nth-child(4){grid-area:org}.rwh>:nth-child(5){grid-area:addr}.rwh>:nth-child(6){grid-area:vis}.rwh>:nth-child(7){grid-area:fix}.rwh>:nth-child(8){grid-area:vm}
+.rw .ff .bad{flex:none;max-width:45%}
+.rw .fix>.ff{min-width:0}.rw .ff .in{min-width:0;max-width:100%}.rw .ff select.in{flex:1 1 0;width:0}
+/* 中等寬度：第二行放處所／地址／訪員 */
+@media (max-width:1359px){
+  .rwh{display:none}
+  .rw{grid-template-columns:24px 112px minmax(0,1fr) minmax(0,1fr) minmax(0,.6fr);grid-template-areas:"ck who who fix vm" ". org addr vis vis";padding-block:7px}
+  .rw>.who{overflow:hidden}.addr{-webkit-line-clamp:unset}
+  .rw{grid-template-columns:24px 140px 112px minmax(0,1fr) minmax(0,.8fr) minmax(0,.5fr);grid-template-areas:"ck who who who fix vm" ". ct org addr vis vis"}
+}
+@media (max-width:899px){
+  .rw{grid-template-columns:24px minmax(0,1fr);grid-template-areas:"ck who" ". org" ". addr" ". vis" ". fix" ". vm"}
+  .rw{grid-template-columns:24px minmax(0,1fr);grid-template-areas:"ck who" ". ct" ". org" ". addr" ". vis" ". fix" ". vm"}
+  .ct b,.ct span{display:inline;margin-right:6px}
+  .rw>.who{white-space:normal}.org span{display:inline;margin-left:6px}
+  .ff{flex-wrap:wrap}.ff .bad{max-width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:560px){.toolbar .in{width:100%}.phead{padding:14px 14px 4px}#list{padding-inline:12px}}
+
+/* 匯出頁 */
+.statline{display:flex;flex-wrap:wrap;gap:6px 22px;padding:6px 18px 2px;align-items:baseline}
+.statline .st{font-size:.92rem;color:var(--muted)}.statline .st b{font-family:var(--font-mono);font-size:1.15rem;font-weight:600;color:var(--ink);margin-right:5px}.statline .st.warnc b{color:var(--warn)}
+.steps2{display:flex;flex-direction:column;gap:10px;padding:8px 18px 4px}
+.step{border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.step.done{border-color:#cfdca3;background:#fbfcf1}.step.locked{opacity:.7}
+.step .sh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 14px;background:var(--surface2)}
+.step .sh h3{margin:0;font-size:1rem}.step .sh .sub{color:var(--muted);font-size:.9rem}
+.step .no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:.88rem;font-weight:700}
+.step .sb{padding:10px 14px 12px}.step .acts{display:flex;flex-wrap:wrap;gap:8px}
+.alertbar{margin:6px 18px 0;padding:10px 14px;border-radius:10px;background:var(--err-bg);border:1px solid var(--err);color:var(--err);font-size:.95rem}
+.step .must{margin:0 0 10px;padding:8px 12px;border-radius:8px;background:var(--warn-bg);color:var(--warn);font-size:.9rem;font-weight:500}
+.step.done .must{background:var(--ok-bg);color:var(--ok)}
+.step .note{margin:8px 0 0;font-size:.9rem;color:var(--muted)}ul.note{padding-left:20px}
+.step details.more{margin:8px 0 0}
+
+/* 「我已在後台完成」確認按鈕 */
+.btn.confirm{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;padding:9px 18px;font-weight:700;letter-spacing:.02em;
+  color:#fff;border:0;border-radius:999px;background:linear-gradient(135deg,#5b9a4a,#3f8a6b 55%,#4d7a6a);
+  box-shadow:0 2px 0 #2f6a52,0 6px 16px -4px rgba(63,138,107,.55);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,filter .18s;animation:cfPulse 2.4s ease-in-out infinite}
+.btn.confirm:hover:not(:disabled){transform:translateY(-2px) scale(1.03);filter:brightness(1.07);box-shadow:0 4px 0 #2f6a52,0 12px 24px -6px rgba(63,138,107,.65);animation-play-state:paused;border-color:transparent}
+.btn.confirm:active:not(:disabled){transform:translateY(1px) scale(.98);box-shadow:0 0 0 #2f6a52,0 2px 8px -2px rgba(63,138,107,.6)}
+.btn.confirm:focus-visible{outline:3px solid #b9d98a;outline-offset:3px}
+.btn.confirm::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:cfShine 3.2s ease-in-out infinite}
+.btn.confirm:hover::after{animation-duration:1s}
+.btn.confirm .ck-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22)}
+.btn.confirm .ck-ic path{stroke-dasharray:24;stroke-dashoffset:0}
+.btn.confirm:hover .ck-ic path{animation:cfDraw .5s ease-out}
+@keyframes cfPulse{0%,100%{box-shadow:0 2px 0 #2f6a52,0 6px 16px -4px rgba(63,138,107,.55),0 0 0 0 rgba(91,154,74,.45)}60%{box-shadow:0 2px 0 #2f6a52,0 6px 16px -4px rgba(63,138,107,.55),0 0 0 12px rgba(91,154,74,0)}}
+@keyframes cfShine{0%,55%{left:-70%}100%{left:130%}}
+@keyframes cfDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+/* 解鎖後：第 2 步卡片亮一下 */
+.step.unlocked{animation:cfUnlock 1.4s ease-out}
+.step.unlocked .btn.primary{animation:cfPop .6s cubic-bezier(.3,1.6,.5,1) .15s both}
+@keyframes cfUnlock{0%{box-shadow:0 0 0 0 rgba(77,122,106,.6);transform:translateY(6px);opacity:.5}40%{box-shadow:0 0 0 8px rgba(77,122,106,.25);transform:none;opacity:1}100%{box-shadow:0 0 0 0 rgba(77,122,106,0)}}
+@keyframes cfPop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+.step.done{animation:cfDone .5s ease-out}
+@keyframes cfDone{from{background:#e3efc2}to{background:#fbfcf1}}
+@media (prefers-reduced-motion:reduce){.btn.confirm,.btn.confirm::after,.step.unlocked,.step.done,.step.unlocked .btn.primary{animation:none!important}.btn.confirm{transition:none}}
+
+/* 字級調整 */
+.fsz{position:fixed;right:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:2px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 14px rgba(61,54,41,.18);font-size:16px}
+.fsz span{padding:0 8px 0 10px;color:var(--muted);font-size:14px}
+.fsz button{border:0;background:transparent;border-radius:999px;min-width:38px;height:34px;font-weight:700;color:var(--ink);padding:0 8px}
+.fsz button:hover{background:var(--accent-soft)}.fsz button.on{background:var(--accent);color:var(--accent-ink)}
+.fsz button:nth-of-type(1){font-size:14px}.fsz button:nth-of-type(2){font-size:17px}.fsz button:nth-of-type(3){font-size:20px}.fsz button:nth-of-type(4){font-size:24px}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;max-width:min(92vw,720px);padding:10px 18px;border-radius:12px;background:var(--ink);color:#fffdf6;font-size:.95rem;box-shadow:0 8px 24px rgba(61,54,41,.3)}
+.toast.show{animation:toastIn .25s ease-out}@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+.chglist{list-style:none;margin:10px 0 12px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.chglist li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.chglist li:last-child{border-bottom:0}.chglist .chg{display:inline-flex;align-items:center;gap:10px;font-family:var(--font-mono)}
+.chglist .chg i{font-style:normal;color:var(--muted)}.chglist .newc{font-weight:700;color:var(--ok);background:var(--ok-bg);padding:1px 8px;border-radius:6px}
+.chglist a{color:var(--err);text-decoration:underline}
+
+.pvgrid{display:flex;flex-wrap:wrap;gap:10px;padding:6px 14px 12px;align-items:flex-start}
+.pv{border:1px solid var(--line);border-radius:10px;overflow-x:auto;background:var(--surface);max-width:100%;flex:0 0 auto}
+.pvh{display:flex;justify-content:space-between;align-items:baseline;padding:6px 12px;background:var(--surface2)}.pvh h3{margin:0;font-size:1rem}.pvh b{font-family:var(--font-mono)}
+.pv table{width:100%;min-width:max-content;border-collapse:collapse}.pv th,.pv td{padding:3px 10px;border-bottom:1px solid var(--line);white-space:nowrap;line-height:1.35}
+.pv th{font-size:.88rem;color:var(--muted);font-weight:600;text-align:left}.pv .num{text-align:right;font-family:var(--font-mono)}.pv th.num{font-family:inherit}
+.pv tfoot td{font-weight:700;background:var(--bg);border-bottom:0}.pv tbody tr:last-child td{border-bottom:1px solid var(--line)}
+</style>
+<div class="fsz" id="fsz" role="group" aria-label="字級"><span>字級</span><button type="button" data-fs="100%" aria-label="小">A</button><button type="button" data-fs="120%" aria-label="中">A</button><button type="button" data-fs="140%" aria-label="大">A</button><button type="button" data-fs="165%" aria-label="特大">A</button></div>
+<div class="wrap">
+  <header><h1>客戶檢查表</h1><p>匯入客戶資料 Excel，確認修正後下載匯入檔。資料只在瀏覽器內處理，不會上傳。</p></header>
+  <label id="drop" class="drop" for="file" tabindex="0">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <div id="dropText"><strong>將客戶資料 Excel 拖曳到這裡</strong><br><span>或點擊選擇檔案（.xlsx / .xlsm / .xls，第一列為欄位標題）</span></div>
+    <div id="dropMeta" class="meta" hidden></div><span id="reBtn" class="btn" hidden>重新匯入</span>
+  </label>
+  <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+  <div id="status" class="status" role="alert" hidden></div><div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <section id="intro" class="intro"></section>
+  <div class="sticky"><div id="tabs" class="tabs" role="tablist" hidden></div>
+    <div id="prog" class="prog" hidden><div id="scope" class="scope" hidden></div><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div></div>
+  <main id="pane"></main>
+</div>
+<script>
+(function(){
+// ===== 核心邏輯：規則、統計、修正群組、驗證、匯出（可在 Node 測試） =====
+const COLS=["新增/更新/刪除","客戶ID","店家型態代碼","店家型態","店家代碼","店家名稱","通路別","店家標註","店家等級","店家所屬區域","店家地址","營業狀態","客戶名稱","客戶等級","客戶電話","客戶手機","拜訪頻率(月)","營業處代碼","營業處名稱","營業所/課","執行人員","是否顯示給所有業務員","其他聯絡方式","備註","緯度","經度"];
+const REQUIRED=["店家型態","店家代碼","店家名稱","通路別","店家等級","店家所屬區域","營業狀態","客戶等級"];
+const S=v=>v==null?null:String(v);
+const has=(v,sub)=>S(v)!=null&&S(v).includes(sub);
+const len=v=>S(v)==null?null:[...S(v)].length;
+const neLen=(v,n)=>len(v)!==n;
+const inList=(v,arr)=>arr.includes(S(v));
+const BASE_EXCL_TYPE=["其他類別","室內點","店家型態","陌開即飲","室外點"];
+const CHAIN=["CVS通路,","連鎖超市通路,","量販通路,"];
+const REQ_LEN={"OK":10,"全家":12,"統一":12,"萊爾富":10,"全聯社":12,"美廉社":10};
+const TRAD_LEVELS=["A","B","C","F","系統店A","系統店B","鋪貨商","菸酒專","五大A","五大B","五大C"];
+const LEVELS=["CVS","CVST","連鎖超市A","連鎖超市B","連鎖超市C","量販A","量販B","量販C","A","B","C","F","系統店A","系統店B","鋪貨商","菸酒專","五大A","五大B","五大C","無分級"];
+const chOK=r=>S(r["通路別"])!=null&&!inList(r["通路別"],["其他類別,","室內外點,"]);
+const typeOK=r=>!inList(r["店家型態"],["其他類別","虛擬店家"]);
+
+// 單列判斷（回傳 true = 有問題）。基礎篩選（營業中等）在 analyze 套用。
+const PRED={
+ "空白區域":r=>!inList(r["通路別"],["其他類別,","室內外點,"])&&!inList(r["店家型態"],["其他類別","虛擬店家","陌開即飲"])&&!has(r["店家所屬區域"],"-"),
+ "特販代碼":r=>{
+    if(!inList(r["通路別"],CHAIN))return false;
+    const t=S(r["店家型態"]),c=r["店家代碼"];
+    if(t in REQ_LEN){ if(neLen(c,REQ_LEN[t]))return true; if(S(c)==null||!has(c,"-"))return true; }
+    if(S(c)!=null&&/[a-z]/.test(S(c)))return true;
+    return false;},
+ "傳統代碼":r=>{
+    if(S(r["通路別"])!=="傳統通路,"||S(r["店家型態"])==="楓康超市")return false;
+    const c=S(r["店家代碼"]);
+    if(c==null||c==="")return true;
+    if(!c.includes("-")||!["1","0"].includes(c[0]))return true;
+    if([...c].length!==10&&c.split("-").length===2)return true;
+    return false;},
+ "餐酒代碼":r=>inList(r["通路別"],["即飲通路,","菸酒專,"])&&S(r["店家型態"])!=="陌開即飲"&&neLen(r["店家代碼"],11),
+ "空白通路":r=>S(r["通路別"])==null&&S(r["店家型態"])!=null&&!has(r["店家型態"],"其他類別")&&!has(r["店家型態"],"虛擬店家"),
+ "店家等級":r=>{
+    if(!typeOK(r)||!chOK(r))return false;
+    const ch=S(r["通路別"]),t=S(r["店家型態"])??"",lv=S(r["店家等級"]);
+    if(ch.includes("CVS通路,")&&!["CVS","CVST","F"].includes(lv))return true;
+    if(ch.includes("連鎖超市通路,")){
+      if(t.includes("全聯")&&!["連鎖超市A","連鎖超市B","F"].includes(lv))return true;
+      if(t.includes("美廉社")&&!["連鎖超市C","F"].includes(lv))return true;
+      if(t.includes("家樂福超市")&&!["連鎖超市C","F"].includes(lv))return true;
+      if(!t.includes("全聯")&&!t.includes("美廉社")&&!t.includes("家樂福超市")&&lv!=="F")return true;
+    }
+    if(ch.includes("傳統通路")&&!TRAD_LEVELS.includes(lv)&&!(t==="傳統通路"&&lv==="無分級"))return true;
+    return false;},
+ "客戶等級":r=>typeOK(r)&&chOK(r)&&S(r["客戶等級"])==="A",
+ "店名空白":r=>S(r["店家型態"])!=="即飲通路"&&S(r["通路別"])!=="即飲通路,"&&
+    (has(r["店家名稱"]," ")||has(r["店家代碼"]," ")||has(r["店家名稱"],"")||has(r["店家名稱"],"　")),
+};
+const RULES=[
+ {key:"主訪人數",title:"主訪人數",kind:"leader",short:"每家店剛好 1 位主訪人",
+  right:"每家店必須剛好有 1 位主訪人（客戶等級 S），其餘客戶一律為「-」。請在每家店的客戶清單裡選出主訪人，系統會自動把其他人改為「-」。"},
+ {key:"店名空白",title:"店名空白",kind:"text",short:"名稱與代碼不可有空白",
+  right:"店家名稱、店家代碼不得含任何空白（半形、全形）或無法顯示的特殊字元。"},
+ {key:"傳統代碼",title:"傳統代碼",kind:"text",short:"營業所4碼-店號5碼",
+  right:"傳統通路店家代碼格式為「營業所代碼4碼-店號5碼」，例如 0411-21925，開頭須為 0 或 1。分店可在後面再加「-XX」。「4 碼-6 碼」的代碼會建議去掉最後 1 碼；若去尾數後代碼重複，需逐筆勾選。"},
+ {key:"特販代碼",title:"特販代碼",kind:"text",short:"依型態固定長度",
+  right:"CVS／連鎖超市／量販店家代碼：OK、萊爾富、美廉社須為 10 碼；全家、統一、全聯社須為 12 碼；必須含「-」，且不可有小寫英文字母。"},
+ {key:"店家等級",title:"店家等級",kind:"select",short:"等級需符合通路與型態",
+  right:"CVS 通路只能是 CVS／CVST／F；全聯只能是 連鎖超市A／B／F；美廉社、家樂福超市只能是 連鎖超市C／F；其他連鎖超市只能是 F；傳統通路只能是 A／B／C／F／系統店A／系統店B／鋪貨商／菸酒專／五大A／五大B／五大C；店家型態為「傳統通路」者，另可為無分級。"},
+ {key:"客戶等級",title:"客戶等級",kind:"leader",short:"客戶等級不得為 A",
+  right:"客戶等級只有「S（主訪人）」與「-」兩種。被誤設為 A 的客戶，請在下方選出該店真正的主訪人，其餘改為「-」。"},
+ {key:"空白區域",title:"空白區域",kind:"select",short:"需設定營業處-營業所",
+  right:"店家所屬區域必須是「營業處-營業所」格式，例如 高雄-苓雅、臺中-北區。「未分區」或空白都要補上。"},
+ {key:"空白通路",title:"空白通路",kind:"select",short:"需設定通路別",
+  right:"每家店都要設定通路別（例如 傳統通路,、CVS通路,）。"},
+ {key:"餐酒代碼",title:"餐酒代碼",kind:"text",short:"####-#-#### 共 11 碼",
+  right:"即飲通路、菸酒專的店家代碼長度須為 11 碼，格式「營業所4碼-類別1碼-流水號4碼」，例如 1022-2-0131。"},
+];
+const RULE_BY_KEY=Object.fromEntries(RULES.map(r=>[r.key,r]));
+
+function analyze(rows){
+  const base=rows.filter(r=>!inList(r["店家型態"],BASE_EXCL_TYPE)&&S(r["營業狀態"])==="營業中"&&!has(r["營業處名稱"],"總公司"));
+  const out={};
+  for(const k of Object.keys(PRED))out[k]=base.filter(PRED[k]);
+  const b=base.filter(r=>S(r["店家型態"])!=="陌開即飲");
+  const g=new Map();
+  for(const r of b){const k=S(r["店家代碼"])??"\u0000null";let o=g.get(k);if(!o){o={rows:[],S:0,A:0};g.set(k,o);}o.rows.push(r);
+    if(S(r["客戶等級"])==="S")o.S++; if(S(r["客戶等級"])==="A")o.A++;}
+  const hasA=b.some(r=>S(r["客戶等級"])==="A");
+  const res=[];
+  for(const o of g.values()){const keep=hasA?(o.S!==1||o.A>0):(o.S!==1);if(keep)res.push(...o.rows);}
+  out["主訪人數"]=res;
+  return {base,out};
+}
+
+// ===== 統計（用來產生「建議值」） =====
+const inc=(m,k,n=1)=>m.set(k,(m.get(k)||0)+n);
+const mm=(m,k)=>{let x=m.get(k);if(!x){x=new Map();m.set(k,x);}return x;};
+const topN=(m,n=3)=>m?[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,n):[];
+const codePrefix=c=>{const m=S(c)&&S(c).match(/^([0-9A-Za-z]{4})-/);return m?m[1]:null;};
+const suoOf=r=>S(r["營業所/課"])??"";
+function buildStats(base){
+  const st={leaderByPrefix:new Map(),leaderBySuo:new Map(),tradBySuo:new Map(),tradByOffice:new Map(),
+    wineBySuo:new Map(),wineMax:new Map(),chainShapes:new Map(),areaBySuo:new Map(),areaCount:new Map(),areaOffice:new Map(),
+    chanByType:new Map(),channels:new Map(),codeIdx:new Map()};
+  const stores=new Map();
+  for(const r of base){
+    const c=S(r["店家代碼"]);
+    if(c!=null){let a=st.codeIdx.get(c);if(!a){a=[];st.codeIdx.set(c,a);}a.push(r._i);}
+    const sk=c??"\u0000"+S(r["店家名稱"]);let a=stores.get(sk);if(!a){a=[];stores.set(sk,a);}a.push(r);
+    const ch=S(r["通路別"]),ty=S(r["店家型態"]);
+    if(ch&&!["其他類別,","室內外點,"].includes(ch)){inc(st.channels,ch);if(ty)inc(mm(st.chanByType,ty),ch);}
+    const ar=S(r["店家所屬區域"]);
+    if(ar&&ar.includes("-")){inc(st.areaCount,ar);inc(mm(st.areaBySuo,S(r["營業處名稱"])+"|"+suoOf(r)),ar);inc(mm(st.areaOffice,S(r["營業處名稱"])),ar);}
+    if(ch==="傳統通路,"&&/^[01]\d{3}-\d{5}$/.test(c||"")){const p=c.slice(0,4);inc(mm(st.tradBySuo,suoOf(r)),p);inc(mm(st.tradByOffice,S(r["營業處名稱"])),p);}
+    if((ch==="即飲通路,"||ch==="菸酒專,")&&/^\d{4}-[0-9A-Za-z]-\d{4}$/.test(c||"")){const p=c.slice(0,7);inc(mm(st.wineBySuo,suoOf(r)),p);const cur=st.wineMax.get(p);const suf=c.slice(8);if(!cur||suf>cur)st.wineMax.set(p,suf);}
+    if(CHAIN.includes(ch)&&ty in REQ_LEN&&c&&!PRED["特販代碼"](r)){
+      const shape=c.replace(/[A-Za-z]/g,"A").replace(/\d/g,"9");const mt=mm(st.chainShapes,ty);const o=mt.get(shape);if(o)o.n++;else mt.set(shape,{n:1,ex:c});}
+  }
+  for(const rs of stores.values()){
+    const sr=rs.filter(r=>S(r["客戶等級"])==="S");
+    if(sr.length===1){const r=sr[0],rep=S(r["執行人員"]);if(rep){const p=codePrefix(r["店家代碼"]);if(p)inc(mm(st.leaderByPrefix,p),rep);inc(mm(st.leaderBySuo,suoOf(r)),rep);}}
+  }
+  return st;
+}
+
+// ===== 修正群組 =====
+const PERSON=/-\d{5,}$/;
+let GID=0;
+function makeGroup(rule,rows,extra){
+  const r0=rows[0];
+  return Object.assign({id:"g"+(++GID),rule,kind:RULE_BY_KEY[rule].kind,rows,status:"pending",
+    name:S(r0["店家名稱"])||"(無店名)",code:S(r0["店家代碼"])||"(無代碼)",
+    chan:S(r0["通路別"])||"",type:S(r0["店家型態"])||"",area:S(r0["店家所屬區域"])||"",suo:S(r0["營業所/課"])||"",
+    vals:{},fields:[],chips:[],notes:[],options:null},extra||{});
+}
+const cleanText=s=>String(s??"").replace(/[\s　-]/g,"");
+const hasPUA=s=>/[-]/.test(String(s??""));
+
+const namesIn=r=>(S(r["執行人員"])??"").split(/[,，、;；\n]+/).map(s=>s.trim()).filter(s=>s&&s!=="-");
+function suggestLeader(g){
+  g.value=null;g.suggested=null;g.reason="";
+  // 訪員以姓名判斷（去掉尾端員編）：同名視為同一人
+  const base=n=>n.replace(/-\d{5,}$/,"").trim();
+  const people=[...new Set(g.rows.flatMap(namesIn).map(base))];
+  const named=people.filter(n=>!/^\d+$/.test(n));
+  const noS=!g.rows.some(r=>S(r["客戶等級"])==="S");
+  // ① 整家店只有一位訪員 ② 沒有主訪人，且只有一位正常名字、其餘為數字帳號
+  const target=people.length===1?people[0]:(noS&&named.length===1?named[0]:null);
+  if(target!=null){
+    // 優先序：已是 S → 有員編 → 匯入檔順序
+    const score=r=>(S(r["客戶等級"])==="S"?2:0)+(namesIn(r).some(n=>PERSON.test(n))?1:0);
+    const pick=g.rows.filter(r=>{const n=namesIn(r).map(base);return n.length&&n.every(x=>x===target);}).sort((x,y)=>score(y)-score(x))[0];
+    if(pick){g.value=pick._i;g.suggested=pick._i;g.reason=people.length===1?"僅一位訪員，建議為主訪人":"訪員與數字帳號並列，以訪員為準";return;}
+  }
+  const sr=g.rows.filter(r=>S(r["客戶等級"])==="S");
+  if(!sr.length)return;
+  const nm=r=>(S(r["執行人員"])||"").trim();
+  const kind=r=>{const p=nm(r);return !p||/^\d+$/.test(p)?0:PERSON.test(p)?2:1;}; // 0 數字人 1 有名字 2 有名字＋員編
+  const uniq=a=>[...new Set(a.map(nm))];
+  let c=sr,why="";
+  if(c.some(r=>kind(r)>0)&&c.some(r=>kind(r)===0)){c=c.filter(r=>kind(r)>0);why="數字帳號與訪員並列，以訪員為準";}
+  if(uniq(c).length>1&&c.some(r=>kind(r)===2)){const e=c.filter(r=>kind(r)===2);if(uniq(e).length===1){c=e;why="有員編的訪員優先";}}
+  if(uniq(c).length!==1)return;
+  if(!why&&c.length>1)why="同一人重複為 S，保留一筆";
+  g.value=c[0]._i;g.suggested=c[0]._i;g.reason=why;
+}
+
+function buildGroups(model){
+  const {out,stats:st}=model;
+  const G={};
+  // 主訪人數（同店家合併）
+  const byStore=new Map();
+  for(const r of out["主訪人數"]){const k=S(r["店家代碼"])??"\u0000"+S(r["店家名稱"]);let a=byStore.get(k);if(!a){a=[];byStore.set(k,a);}a.push(r);}
+  G["主訪人數"]=[...byStore.values()].map(rows=>{
+    const s=rows.filter(r=>S(r["客戶等級"])==="S").length,a=rows.filter(r=>S(r["客戶等級"])==="A").length;
+    const issue=[s===0?"沒有主訪人（客戶等級 S）":s>1?`有 ${s} 位主訪人（客戶等級 S）`:"",a?`${a} 位客戶等級為 A`:""].filter(Boolean).join("；");
+    const g=makeGroup("主訪人數",rows,{issue:issue||"客戶等級需調整",value:null});
+    suggestLeader(g,st);return g;});
+  G["客戶等級"]=G["主訪人數"].filter(g=>g.rows.some(r=>S(r["客戶等級"])==="A"));
+  // 其餘：以 店家代碼+店名 為一組
+  const grp=rule=>{const m=new Map();for(const r of out[rule]){const k=(S(r["店家代碼"])??"")+"\u0001"+(S(r["店家名稱"])??"");let a=m.get(k);if(!a){a=[];m.set(k,a);}a.push(r);}return [...m.values()];};
+  G["店名空白"]=grp("店名空白").map(rows=>{
+    const r0=rows[0],nameBad=has(r0["店家名稱"]," ")||has(r0["店家名稱"],"　")||has(r0["店家名稱"],""),codeBad=has(r0["店家代碼"]," ");
+    const g=makeGroup("店名空白",rows,{issue:[nameBad?"店家名稱含空白或特殊字元":"",codeBad?"店家代碼含空白":""].filter(Boolean).join("；")});
+    if(nameBad){g.fields.push("店家名稱");g.vals["店家名稱"]=cleanText(r0["店家名稱"]);}
+    if(codeBad){g.fields.push("店家代碼");g.vals["店家代碼"]=cleanText(r0["店家代碼"]);}
+    if(hasPUA(r0["店家名稱"])){g.warnPUA=true;g.vals["店家名稱"]=cleanText(r0["店家名稱"]);g.notes.push("店名含無法顯示的特殊字元（可能是缺字），直接刪除會少一個字，請對照原店名手動補正。");}
+    return g;});
+  G["傳統代碼"]=grp("傳統代碼").map(rows=>{
+    const r0=rows[0],c=S(r0["店家代碼"])||"";
+    const g=makeGroup("傳統代碼",rows,{issue:"店家代碼不符合「營業所4碼-店號5碼」"});
+    g.fields=["店家代碼"];
+    const cut=/^[01]\d{3}-\d{6}$/.test(c)?c.slice(0,-1):"";
+    const tail=cut?cut.slice(5):(c.match(/(?<!\d)(\d{5})$/)||(S(r0["店家名稱"])||"").match(/(?<!\d)(\d{5})$/)||[])[1]||"";
+    const pf=topN(st.tradBySuo.get(suoOf(r0)),4);const pf2=pf.length?pf:topN(st.tradByOffice.get(S(r0["營業處名稱"])),4);
+    g.chips=pf2.map(([p,n])=>({label:p+"-",value:p+"-"+tail,hint:`${n} 家`}));
+    const txtNum=/^\D.*\D\d{5}$/.test(c)&&!c.includes("-");   // 例：斑芝花高爾夫87649（文字＋固定5碼數字）
+    g.vals["店家代碼"]=txtNum?"":(cut||((pf2.length&&tail)?pf2[0][0]+"-"+tail:""));
+    g.cut=cut;
+    g.info=pf2.length?`同營業所（${suoOf(r0)||S(r0["營業處名稱"])}）常見代碼前綴：`+pf2.map(([p,n])=>`${p}（${n}家）`).join("、"):"";
+    if(cut)g.notes.push(`建議值為原代碼去掉最後 1 碼：${c} → ${cut}`);
+    else if(txtNum)g.notes.push(`原代碼為「文字＋5碼數字」，不給建議值；店號為 ${tail}，請點選下方前綴帶入並確認。`);
+    else if(tail)g.notes.push(`已從原代碼／店名取出店號 ${tail}，前綴請確認。`);
+    return g;});
+  G["特販代碼"]=grp("特販代碼").map(rows=>{
+    const r0=rows[0],c=S(r0["店家代碼"])||"",t=S(r0["店家型態"]);
+    const g=makeGroup("特販代碼",rows,{issue:"店家代碼不符合型態規定的格式"});
+    g.fields=["店家代碼"];
+    let sug=c.toUpperCase();
+    if(t in REQ_LEN&&[...sug].length!==REQ_LEN[t]){const s2=sug.replace(/-\d{1,2}$/,"");if([...s2].length===REQ_LEN[t])sug=s2;}
+    g.vals["店家代碼"]=sug!==c?sug:"";
+    if(sug!==c&&sug.length<c.length)g.notes.push("建議值已移除尾端的分店碼，請確認不會與其他店重複。");
+    const sh=st.chainShapes.get(t);const ex=topN(new Map([...(sh||new Map())].map(([k,v])=>[k,v.n])),2).map(([k])=>sh.get(k).ex);
+    g.info=t in REQ_LEN?`${t}須為 ${REQ_LEN[t]} 碼`+(ex.length?`，正確代碼範例：${ex.join("、")}`:""):"";
+    return g;});
+  G["餐酒代碼"]=grp("餐酒代碼").map(rows=>{
+    const r0=rows[0],c=S(r0["店家代碼"])||"";
+    const g=makeGroup("餐酒代碼",rows,{issue:`店家代碼長度為 ${len(r0["店家代碼"])??0} 碼，應為 11 碼`});
+    g.fields=["店家代碼"];
+    const d=c.replace(/\D/g,"");
+    g.vals["店家代碼"]=/^\d{9}$/.test(d)&&!/[^\d-]/.test(c)?`${d.slice(0,4)}-${d[4]}-${d.slice(5)}`:"";
+    const p4=codePrefix(c);
+    let pf=topN(st.wineBySuo.get(suoOf(r0)),4);
+    if(p4){const same=[...st.wineMax.keys()].filter(k=>k.startsWith(p4+"-")).map(k=>[k,1]);if(same.length)pf=same.concat(pf.filter(([k])=>!k.startsWith(p4+"-"))).slice(0,4);}
+    g.chips=pf.map(([p])=>({label:p+"-",value:p+"-",hint:st.wineMax.get(p)?`目前最大 ${st.wineMax.get(p)}`:""}));
+    if(g.vals["店家代碼"])g.notes.push("建議值是把原代碼的數字重組為 ####-#-####，屬推測，請與系統核對。");
+    g.info="格式 ####-#-####（11 碼），例如 1022-2-0131。流水號請依系統現有編號填寫。";
+    return g;});
+  // 選擇型
+  const areaList=[...st.areaCount.entries()].sort((a,b)=>b[1]-a[1]).map(([a])=>a);
+  G["空白區域"]=grp("空白區域").map(rows=>{
+    const r0=rows[0];const g=makeGroup("空白區域",rows,{issue:`店家所屬區域「${S(r0["店家所屬區域"])||"空白"}」未依「營業處-營業所」設定`});
+    g.fields=["店家所屬區域"];
+    const off=S(r0["營業處名稱"])||"";
+    let t=topN(st.areaBySuo.get(off+"|"+suoOf(r0)),1)[0];
+    let sug=t?t[0]:"";
+    if(!sug){const stem=off.replace("營業處","");sug=areaList.find(a=>a===stem+"-行銷課")||"";}
+    g.options=[...areaList.filter(a=>off&&a.startsWith(off.replace("營業處","")+"-")),...areaList.filter(a=>!(off&&a.startsWith(off.replace("營業處","")+"-")))];
+    g.vals["店家所屬區域"]=sug;g.suggested=sug;
+    g.info=sug?`依同營業處（${off||"—"}）／營業所（${suoOf(r0)||"—"}）的店家，建議「${sug}」`:"";
+    return g;});
+  G["空白通路"]=grp("空白通路").map(rows=>{
+    const r0=rows[0];const g=makeGroup("空白通路",rows,{issue:"通路別未設定"});
+    g.fields=["通路別"];
+    g.options=[...st.channels.entries()].sort((a,b)=>b[1]-a[1]).map(([c])=>c);
+    const t=topN(st.chanByType.get(S(r0["店家型態"])),1)[0];
+    g.vals["通路別"]=t?t[0]:"";g.suggested=g.vals["通路別"];
+    g.info=t?`同型態「${S(r0["店家型態"])}」的店家多為「${t[0]}」`:"";
+    return g;});
+  G["店家等級"]=grp("店家等級").map(rows=>{
+    const r0=rows[0];const g=makeGroup("店家等級",rows,{issue:`店家等級「${S(r0["店家等級"])||"空白"}」不符合通路／型態規定`});
+    g.fields=["店家等級"];
+    g.options=LEVELS.filter(lv=>!PRED["店家等級"](Object.assign({},r0,{"店家等級":lv})));
+    g.vals["店家等級"]=g.options.length===1?g.options[0]:"";
+    {const lv=S(r0["店家等級"]),cand="連鎖超市"+lv;
+     if(S(r0["通路別"])==="連鎖超市通路,"&&["A","B","C"].includes(lv)&&g.options.includes(cand)){g.vals["店家等級"]=cand;g.suggested=cand;}}
+    g.info=g.options.length?`此店可用等級：${g.options.join("、")}`:"此店的通路／型態沒有可用的等級，請先調整通路別或型態。";
+    return g;});
+  return G;
+}
+
+// ===== 驗證 =====
+const trial=(r,vals)=>Object.assign({},r,vals);
+function dupOf(model,g,code){
+  const ids=model.stats.codeIdx.get(code);if(!ids)return null;
+  const mine=new Set(g.rows.map(r=>r._i));
+  const other=ids.find(i=>!mine.has(i));
+  return other==null?null:model.rows[other];
+}
+function validateGroup(model,g){
+  const items=[];let ok=true;
+  const err=t=>{items.push({level:"err",text:t});ok=false;},warn=t=>items.push({level:"warn",text:t}),good=t=>items.push({level:"ok",text:t});
+  if(g.kind==="leader"){
+    if(g.value==null){err("請選出這家店的主訪人");}
+    else{const r=g.rows.find(x=>x._i===g.value);good(`主訪人：${S(r["執行人員"])||S(r["客戶名稱"])||"客戶 "+r["客戶ID"]}`);}
+    return {ok,items};
+  }
+  const vals=g.vals,r0=g.rows[0];
+  const t=trial(r0,vals);
+  if(g.kind==="select"){
+    const f=g.fields[0],v=vals[f];
+    if(!v){err("請選擇一個值");return {ok,items};}
+    if(g.options&&!g.options.includes(v)){err("此值不在可選清單內");return {ok,items};}
+    if(PRED[g.rule](t))err("此值仍不符合規則");else good("符合規則");
+    return {ok,items};
+  }
+  // text
+  for(const f of g.fields){
+    const v=vals[f]??"";
+    if(!v.trim()){err(`請輸入${f}`);continue;}
+    if(g.rule==="店名空白"){
+      if(/[\s　-]/.test(v))err(`${f}不可含空白或特殊字元`);
+    }
+  }
+  if(!ok)return {ok,items};
+  if(g.rule==="店名空白"){
+    if(PRED["店名空白"](t))err("仍含空白或特殊字元");else good("已無空白字元");
+    return {ok,items};
+  }
+  const code=vals["店家代碼"];
+  if(PRED[g.rule](t)){
+    if(g.rule==="傳統代碼"){
+      if(!code.includes("-"))err("需含「-」，格式 0000-00000");
+      else if(!["0","1"].includes(code[0]))err("開頭須為 0 或 1");
+      else err(`長度須為 10 碼（目前 ${[...code].length} 碼），格式 0000-00000`);
+    }else if(g.rule==="特販代碼"){
+      const ty=S(r0["店家型態"]);
+      if(ty in REQ_LEN&&neLen(code,REQ_LEN[ty]))err(`${ty}須為 ${REQ_LEN[ty]} 碼（目前 ${[...code].length} 碼）`);
+      if(ty in REQ_LEN&&!code.includes("-"))err("需含「-」");
+      if(/[a-z]/.test(code))err("不可含小寫英文字母");
+      if(ok)err("仍不符合規則");
+    }else if(g.rule==="餐酒代碼"){
+      err(`長度須為 11 碼（目前 ${[...code].length} 碼），格式 0000-0-0000`);
+    }
+    return {ok,items};
+  }
+  good("符合規則");
+  if(g.rule==="傳統代碼"&&!/^[01]\d{3}-\d{5}(-\d{1,3})?$/.test(code))warn("通過規則，但不是標準格式 0000-00000，請再確認");
+  if(g.rule==="餐酒代碼"&&!/^\d{4}-[0-9A-Za-z]-\d{4}$/.test(code))warn("通過規則，但不是標準格式 0000-0-0000，請再確認");
+  let d=dupOf(model,g,code);
+  if(g.cut&&code===g.cut){
+    if(!d){const mine=new Set(g.rows.map(r=>r._i));d=model.rows.find(r=>!mine.has(r._i)&&S(r["店家代碼"])===code)||null;}
+    const twin=model.groups["傳統代碼"].find(o=>o!==g&&o.vals["店家代碼"]===code);
+    if(twin){warn(`與「${twin.name}」修正後代碼相同`);items[items.length-1].dup=true;}
+    if(d)items.push({level:"warn",dup:true,text:`代碼已被其他店家使用：${S(d["店家名稱"])||""}（客戶ID ${d["客戶ID"]}）`});
+    d=null;
+  }
+  if(d)warn(`代碼已被其他店家使用：${S(d["店家名稱"])||""}（客戶ID ${d["客戶ID"]}）`);
+  return {ok,items};
+}
+
+// ===== 修正內容 → 修補 =====
+function groupPatch(g){
+  const P=[];
+  if(g.kind==="leader"){
+    for(const r of g.rows){const nv=r._i===g.value?"S":"-";if(S(r["客戶等級"])!==nv)P.push([r,{"客戶等級":nv}]);}
+  }else{
+    for(const r of g.rows){const d={};for(const f of g.fields){const nv=g.vals[f];if(nv!=null&&nv!==""&&S(r[f])!==nv)d[f]=nv;}if(Object.keys(d).length)P.push([r,d]);}
+  }
+  return P;
+}
+function compilePatches(model){
+  const patches=new Map(),log=[],seen=new Set(),conflicts=[],by=new Map();
+  for(const rule of RULES.map(r=>r.key)){
+    for(const g of model.groups[rule]||[]){
+      if(g.status!=="done"||seen.has(g.id))continue;seen.add(g.id);
+      for(const [r,d] of groupPatch(g)){
+        const cur=patches.get(r._i)||{};
+        for(const f of Object.keys(d)){const bk=r._i+"|"+f;
+          if(f in cur&&cur[f]!==d[f])conflicts.push({row:r,field:f,a:cur[f],aRule:by.get(bk),b:d[f],bRule:g.rule});by.set(bk,g.rule);
+          log.push({rule:g.rule,row:r,field:f,from:r[f],to:d[f]});cur[f]=d[f];}
+        patches.set(r._i,cur);
+      }
+    }
+  }
+  return {patches,log,conflicts};
+}
+// 跨頁籤匯整：改過的店帶出所有客戶列；店家層級欄位同步到同店各列
+const STORE_FIELDS=["店家代碼","店家名稱","通路別","店家等級","店家所屬區域"];
+function buildExport(model){
+  const {patches,log,conflicts}=compilePatches(model);
+  const closedRows=new Set();
+  for(const k of model.closed)for(const r of model.shops.get(k)||[]){
+    closedRows.add(r._i);const cur=patches.get(r._i)||{};
+    if(S(r["營業狀態"])!=="結束營業"){cur["營業狀態"]="結束營業";log.push({rule:"結束營業",row:r,field:"營業狀態",from:r["營業狀態"],to:"結束營業"});}
+    patches.set(r._i,cur);
+  }
+  const all=new Map([...patches].map(([i,d])=>[i,Object.assign({},d)]));
+  const include=new Set(patches.keys()),order=new Map();
+  const edited=[...patches.keys()].sort((a,b)=>a-b);
+  for(const i of edited){
+    const src=model.rows[i];
+    const mates=closedRows.has(i)?(model.shops.get(shopKey(src))||[]):(S(src["店家代碼"])??"").trim()?(model.storeRows.get(storeKey(src))||[]):[];
+    for(const m of mates){
+      include.add(m._i);
+      for(const f of STORE_FIELDS){
+        if(!(f in patches.get(i))||S(m[f])!==S(src[f])||(patches.has(m._i)&&f in patches.get(m._i)))continue;
+        const cur=all.get(m._i)||{};
+        if(!(f in cur)){cur[f]=patches.get(i)[f];all.set(m._i,cur);log.push({rule:"同店同步",row:m,field:f,from:m[f],to:cur[f]});}
+      }
+    }
+  }
+  // 同店各列相鄰，依匯入檔順序
+  for(const i of [...include].sort((a,b)=>a-b)){const r=model.rows[i],k=(S(r["店家代碼"])??"").trim()?storeKey(r):"#"+i;if(!order.has(k))order.set(k,[]);order.get(k).push(i);}
+  const rows=[...order.values()].flat().map(i=>Object.assign({},model.rows[i],all.get(i),{"新增/更新/刪除":"更新"}));
+  return {rows,patches:all,log,conflicts,stores:order.size};
+}
+// ===== 店家匯入檔（店家代碼有異動時，須先匯入店家，再匯入客戶）=====
+// 格式同「店家匯入範例文件」：工作表「分店資料」、15 欄
+const STORE_COLS=["更新/刪除(必填)","店家ID(更新/刪除必填)","型態代碼(更新必填)","店家型態(更新必填)","店家代碼(更新必填)","店家名稱(更新必填)","通路別","分店標註","店家地址(更新必填)","店家等級(更新必填)","店家電話","拜訪頻率(預設值0)","是否顯示給所有業務員(更新必填)","緯度","經度"];
+const STORE_YELLOW=new Set([1,2,3,4,5,6,9,10,13]);
+function lookupStoreId(ids,code,name){
+  if(!ids)return "";
+  const c=S(code)?.trim(),n=S(name)?.trim();
+  const a=c?ids.byCode.get(c):null;
+  if(a&&a.length){const hit=a.filter(x=>x.name===n);if(hit.length===1)return hit[0].id;if(a.length===1)return a[0].id;}
+  const b=n?ids.byName.get(n):null;
+  return b&&b.length===1?b[0]:"";
+}
+function buildStoreExport(model,patches,ids){
+  const by=new Map();
+  for(const [i,d] of patches){
+    if(!("店家代碼" in d))continue;
+    const src=model.rows[i];
+    if(S(src["店家代碼"])===S(d["店家代碼"]))continue;
+    const k=storeKey(src);let o=by.get(k);
+    if(!o){o={src,patch:{},rows:0};by.set(k,o);}
+    Object.assign(o.patch,d);o.rows++;
+  }
+  const rows=[],dups=[],seen=new Map();let missing=0;
+  for(const o of by.values()){
+    const m=Object.assign({},o.src,o.patch);
+    const id=lookupStoreId(ids,o.src["店家代碼"],o.src["店家名稱"]);
+    if(!id)missing++;
+    const nc=S(m["店家代碼"]);
+    if(seen.has(nc))dups.push(`${nc}：「${seen.get(nc)}」與「${S(m["店家名稱"])||""}」修正後代碼相同`);else seen.set(nc,S(m["店家名稱"])||"");
+    const v=x=>{const t=S(m[x]);return t==null||t===""?"":t;};
+    rows.push({
+      "更新/刪除(必填)":"更新","店家ID(更新/刪除必填)":id,"型態代碼(更新必填)":v("店家型態代碼"),"店家型態(更新必填)":v("店家型態"),
+      "店家代碼(更新必填)":nc,"店家名稱(更新必填)":v("店家名稱"),"通路別":v("通路別").replace(/[,，]+$/,""),"分店標註":v("店家標註"),
+      "店家地址(更新必填)":v("店家地址"),"店家等級(更新必填)":v("店家等級"),"店家電話":"","拜訪頻率(預設值0)":v("拜訪頻率(月)")||"0",
+      "是否顯示給所有業務員(更新必填)":v("是否顯示給所有業務員")||"否","緯度":v("緯度"),"經度":v("經度"),
+      _old:S(o.src["店家代碼"])||"",_oldName:S(o.src["店家名稱"])||"",
+    });
+  }
+  return {rows,missing,dups};
+}
+const STORE_URL=k=>"https://ttl.unidyna.com/ubmsys_channel_store/lists/?ch_id=&ch_store_id=&ch_store_area=&chs_lvl_id=&ch_store_is_error=&ch_store_lat_lng=&business_status=&filter=2&create_daterange=&edit_daterange=&keyword="+encodeURIComponent(k);
+function storeLinksHTML(sx){
+  const li=r=>{const kw=r._old||r._oldName;return `<li><b>${esc(r._oldName||"(無店名)")}</b><span class="chg"><a href="${esc(STORE_URL(kw))}" target="_blank" rel="noopener" title="到後台搜尋這家店">${esc(r._old||"(無代碼)")} ↗</a><i>→</i><span class="mono newc">${esc(r["店家代碼(更新必填)"])}</span></span></li>`;};
+  return `<ul class="chglist">${sx.rows.map(li).join("")}</ul>`;
+}
+function storeWorkbook(ExcelJS,rows){
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet("分店資料");
+  const font={name:"微軟正黑體",size:11,color:{argb:"FF000000"}};
+  ws.columns=STORE_COLS.map(()=>({width:18}));
+  STORE_COLS.forEach((c,i)=>{const cell=ws.getRow(1).getCell(i+1);cell.value=c;cell.font=Object.assign({},font,{bold:true});if(STORE_YELLOW.has(i+1))cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFDC35"}};});
+  rows.forEach((r,ri)=>{const row=ws.getRow(ri+2);
+    STORE_COLS.forEach((c,i)=>{const v=r[c];if(v!=null&&v!==""){const cell=row.getCell(i+1);cell.value=String(v);cell.numFmt="@";cell.font=font;}});});
+  return wb;
+}
+function applyPatches(rows,patches){return rows.map(r=>patches.has(r._i)?Object.assign({},r,patches.get(r._i)):r);}
+
+// ===== 匯出 =====
+// 黃底標題欄：E,F,K,M,R,S,T,U,V（比照系統客戶資料檔）
+function templateWorkbook(ExcelJS,rows){
+  const wb=new ExcelJS.Workbook();
+  const ws=wb.addWorksheet("客戶資料");
+  const font={name:"微軟正黑體",size:12,color:{argb:"FF000000"}};
+  ws.columns=COLS.map(()=>({width:16}));
+  const yellow=new Set([5,6,11,13,18,19,20,21,22]);
+  COLS.forEach((c,i)=>{const cell=ws.getRow(1).getCell(i+1);cell.value=c;cell.font=font;if(yellow.has(i+1))cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFDC35"}};});
+  rows.forEach((r,ri)=>{
+    const row=ws.getRow(ri+2);
+    COLS.forEach((c,i)=>{const v=r[c];if(v!=null&&v!==""){const cell=row.getCell(i+1);cell.value=String(v);cell.font=font;}});
+  });
+  return wb;
+}
+function logWorkbook(ExcelJS,log){
+  const wb=new ExcelJS.Workbook();const ws=wb.addWorksheet("修正紀錄");
+  const head=["檢查項目","店家代碼","店家名稱","客戶ID","修正欄位","修正前","修正後"];
+  ws.columns=[{width:12},{width:20},{width:28},{width:12},{width:16},{width:28},{width:28}];
+  ws.addRow(head).font={name:"微軟正黑體",bold:true};
+  for(const e of log)ws.addRow([e.rule,S(e.row["店家代碼"])||"",S(e.row["店家名稱"])||"",e.row["客戶ID"],e.field,e.from==null?"":e.from,e.to]);
+  ws.views=[{state:"frozen",ySplit:1}];
+  return wb;
+}
+// 排序：營業處依固定順序，營業所 A→Z；跨所同店已合併為同一組，會放在一起
+const OFF_ORDER=["北部","桃園","臺中","嘉義","臺南","高雄","花蓮"];
+const offRank=n=>{const t=String(n??"").replace(/台/g,"臺");const i=OFF_ORDER.findIndex(k=>t.includes(k));return i<0?99:i;};
+const cmp=(a,b)=>String(a).localeCompare(String(b),"en",{numeric:true});
+const minSuo=g=>g.rows.map(r=>S(r["營業所/課"])||"").sort(cmp)[0]||"";
+function sortGroups(G){for(const k of Object.keys(G))G[k].sort((x,y)=>{const a=x.rows[0],b=y.rows[0];
+  return offRank(a["營業處名稱"])-offRank(b["營業處名稱"])||cmp(S(a["營業處名稱"])||"",S(b["營業處名稱"])||"")||cmp(minSuo(x),minSuo(y))||cmp(x.code,y.code);});}
+function buildModel(rows){
+  rows.forEach((r,i)=>{r._i=i;});
+  const {base,out}=analyze(rows);const stats=buildStats(base);
+  const storeRows=new Map();for(const r of base){const k=storeKey(r);let a=storeRows.get(k);if(!a){a=[];storeRows.set(k,a);}a.push(r);}
+  const shops=new Map();for(const r of rows){const k=shopKey(r);let a=shops.get(k);if(!a){a=[];shops.set(k,a);}a.push(r);}
+  const model={rows,base,out,stats,storeRows,shops,closed:new Set()};model.groups=buildGroups(model);sortGroups(model.groups);return model;
+}
+
+// ===== 店家資訊：處所／地址／訪員 =====
+const storeKey=r=>(S(r["店家代碼"])??"")+"\u0001"+(S(r["店家名稱"])??"");
+// 結束營業以店為單位；無代碼者再加地址區分
+const shopKey=r=>(S(r["店家代碼"])??"").trim()?storeKey(r):storeKey(r)+"\u0001"+((S(r["店家名稱"])??"")+(S(r["店家地址"])??"")?S(r["店家地址"])??"":"#"+r._i);
+const shopKeysOf=g=>[...new Set(g.rows.map(shopKey))];
+const isClosed=(model,g)=>shopKeysOf(g).every(k=>model.closed.has(k));
+const uniqText=a=>[...new Set(a.map(v=>(S(v)??"").trim()).filter(Boolean))];
+const allStoreRows=(model,g)=>{const a=[...new Set(g.rows.map(storeKey))].flatMap(k=>model.storeRows.get(k)||[]);return a.length?a:g.rows;};
+// 同一訪員合併；排序：主訪（S）→ 有員編 → 有名字 → 數字帳號
+function visitorsOf(model,g){
+  const m=new Map();
+  for(const r of allStoreRows(model,g)){
+    for(const full of namesIn(r)){
+      let v=m.get(full);
+      if(!v){const id=(full.match(/-(\d{5,})$/)||[])[1]||"";v={full,id,name:id?full.slice(0,-id.length-1):full,lead:false,n:0};m.set(full,v);}
+      v.n++;if(S(r["客戶等級"])==="S")v.lead=true;
+    }
+  }
+  const rank=v=>/^\d+$/.test(v.full)?2:v.id?0:1;
+  return [...m.values()].sort((a,b)=>b.lead-a.lead||rank(a)-rank(b));
+}
+function orgOf(g){
+  const m=new Map();
+  for(const r of g.rows){const o=(S(r["營業處名稱"])??"").trim(),x=(S(r["營業所/課"])??"").trim();if(o||x)m.set(o+"\u0001"+x,[o,x]);}
+  return [...m.values()];
+}
+const addrOf=(model,g)=>{const own=uniqText(g.rows.map(r=>r["店家地址"]));return own.length?own:uniqText(allStoreRows(model,g).map(r=>r["店家地址"]));};
+
+// ===== 介面 =====
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n).toLocaleString("en-US");
+const tick=()=>new Promise(r=>setTimeout(r,30));
+const ST={scopes:{},model:null,fileName:"",tab:"overview",filter:{},page:{},search:{},sel:new Set(),recheck:null,gmap:new Map(),storeIds:null,storeDl:false,storeOk:false,justUnlocked:false};
+const PAGE=100;
+const wsMark=s=>esc(s).replace(/[ 　]/g,m=>`<mark class="ws" title="${m===" "?"半形空白":m==="　"?"全形空白":"特殊字元"}">␣</mark>`);
+let _tt=null;
+// 錯誤才佔一行；一般提示改成右下浮動小提示，幾秒後自動消失，不推擠版面
+function setStatus(msg,isErr){
+  const el=$("status"),t=$("toast");clearTimeout(_tt);
+  if(isErr){t.hidden=true;el.textContent=msg||"";el.className="status err";el.hidden=!msg;return;}
+  el.hidden=true;el.textContent="";
+  if(!msg){t.hidden=true;return;}
+  t.textContent=msg;t.hidden=false;t.classList.remove("show");void t.offsetWidth;t.classList.add("show");
+  if(!/…$/.test(msg))_tt=setTimeout(()=>{t.hidden=true;},3500);
+}
+
+// ---- 資料存取 ----
+function inScope(g,rule){const sc=ST.scopes[rule];return !sc||(!sc.office&&!sc.suo)||g.rows.some(r=>(!sc.office||S(r["營業處名稱"])===sc.office)&&(!sc.suo||S(r["營業所/課"])===sc.suo));}
+function ruleGroups(rule){return ST.model.groups[rule]||[];}
+function scopedGroups(rule){return ruleGroups(rule).filter(g=>inScope(g,rule));}
+function renderScope(){
+  const el=$("scope"),k=ST.tab;
+  if(!ST.model||!RULE_BY_KEY[k]||!ruleGroups(k).length){el.hidden=true;return;}
+  const sc=ST.scopes[k]||{office:"",suo:""},offs=new Map(),suos=new Map();
+  for(const g of ruleGroups(k)){
+    const O=new Set(),X=new Set();
+    for(const r of g.rows){const o=S(r["營業處名稱"])||"",x=S(r["營業所/課"])||"";O.add(o);if(!sc.office||o===sc.office)X.add(x);}
+    for(const o of O)if(o)offs.set(o,(offs.get(o)||0)+1);
+    for(const x of X)if(x)suos.set(x,(suos.get(x)||0)+1);
+  }
+  const ol=[...offs.keys()].sort((a,b)=>offRank(a)-offRank(b)||cmp(a,b)),sl=[...suos.keys()].sort(cmp);
+  const opt=(l,v,cur,n)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(l)}${n!=null?`（${n}）`:""}</option>`;
+  el.hidden=false;
+  el.innerHTML=`<select class="in" id="scOffice" aria-label="營業處">${opt("全部營業處","",sc.office)}${ol.map(o=>opt(o,o,sc.office,offs.get(o))).join("")}</select><select class="in" id="scSuo" aria-label="營業所/課">${opt("全部營業所/課","",sc.suo)}${sl.map(o=>opt(o,o,sc.suo,suos.get(o))).join("")}</select>`;
+}
+function uniqueGroups(raw){const s=new Set();const a=[];for(const r of RULES)for(const g of ruleGroups(r.key,raw))if(!s.has(g.id)){s.add(g.id);a.push(g);}return a;}
+const stateOf=g=>g.status==="pending"&&isClosed(ST.model,g)?"skip":g.status;
+function counts(list){const c={pending:0,done:0,skip:0};for(const g of list)c[stateOf(g)]++;return c;}
+
+// ---- 版面外框 ----
+function renderTabs(){
+  if(!ST.model){$("tabs").hidden=true;$("prog").hidden=true;return;}
+  $("tabs").hidden=false;$("prog").hidden=false;
+  const items=[{k:"overview",t:"總覽"},...RULES.map(r=>({k:r.key,t:r.title,rule:true})),{k:"shops",t:"店家維護"},{k:"pivot",t:"樞紐統計"},{k:"export",t:"匯出"}];
+  const _sl=$("tabs").scrollLeft;$("tabs").innerHTML=items.map(it=>{
+    let badge="";
+    if(it.rule){const c=counts(ruleGroups(it.k));const tot=ruleGroups(it.k).length;
+      badge=tot===0?`<span class="bd ok">✓</span>`:c.pending===0?`<span class="bd ok">✓ ${tot}</span>`:`<span class="bd warn">${c.pending}</span>`;}
+    if(it.k==="shops"&&ST.model.closed.size)badge=`<span class="bd warn">${ST.model.closed.size}</span>`;
+    return `<button type="button" role="tab" class="tab${ST.tab===it.k?" on":""}" data-tab="${it.k}" aria-selected="${ST.tab===it.k}">${esc(it.t)}${badge}</button>`;}).join("");$("tabs").scrollLeft=_sl;
+  renderProgress();
+}
+function renderProgress(){
+  if(!ST.model)return;
+  const all=uniqueGroups(),c=counts(all);
+  const outN=buildExport(ST.model).rows.length;
+  const total=all.length;
+  $("progText").innerHTML=`已確認 <b>${fmt(c.done)}</b> / ${fmt(total)} 項` + `・待處理 <b>${fmt(c.pending)}</b>・將匯出 <b>${fmt(outN)}</b> 列`+(ST.model.closed.size?`・結束營業 <b>${fmt(ST.model.closed.size)}</b> 店`:"");
+  $("progBar").style.width=total?Math.round((c.done+c.skip)/total*100)+"%":"100%";
+}
+
+// ---- 店家資訊欄 ----
+const VIS_SHOWN=2;
+const dash=t=>`<span class="none">${t}</span>`;
+function infoHTML(g){
+  const orgs=orgOf(g),ad=addrOf(ST.model,g),vs=visitorsOf(ST.model,g);
+  const orgText=orgs.map(([o,x])=>[o,x].filter(Boolean).join(" ")).join("、");
+  const org=orgs.length?`<b>${esc(orgs[0][0]||"—")}</b><span>${esc(orgs[0][1]||"—")}${orgs.length>1?` +${orgs.length-1}`:""}</span>`:dash("無營業處所");
+  const addr=ad.length?esc(ad[0])+(ad.length>1?`（另 ${ad.length-1} 個地址）`:""):dash("無地址");
+  const pill=v=>`<span class="pp" title="${esc(v.full)}${v.lead?"（目前主訪人）":""}">${v.lead?"<i>主</i>":""}<span>${esc(v.name)}</span></span>`;
+  const rest=vs.length-VIS_SHOWN;
+  const more=rest>0?`<details class="vmore"><summary aria-label="共 ${vs.length} 位訪員，展開名單">+${rest}</summary><div class="vpop"><p>共 ${vs.length} 位訪員（右側為客戶筆數）</p><ul>${vs.map(v=>`<li><i>${v.lead?"主":""}</i><span>${esc(v.full)}</span><small>${v.n} 筆</small></li>`).join("")}</ul></div></details>`:"";
+  return chanTypeHTML(g)+`<div class="org" title="${esc(orgText)}">${org}</div><div class="addr" title="${esc(ad.join("\n"))}">${addr}</div><div class="vis">${vs.length?vs.slice(0,VIS_SHOWN).map(pill).join("")+more:dash("未指派訪員")}</div>`;
+}
+
+// 通路別／店家型態欄（所有檢查頁籤）
+const chanTypeHTML=g=>{
+  const m=new Map();
+  for(const r of g.rows){const c=(S(r["通路別"])??"").replace(/[,，]\s*$/,""),t=S(r["店家型態"])??"";m.set(c+"\u0001"+t,[c,t]);}
+  const l=[...m.values()];
+  return `<div class="ct" title="${esc(l.map(([c,t])=>`通路別：${c||"空白"}／店家型態：${t||"空白"}`).join("\n"))}">${l.map(([c,t])=>`<div><b>${esc(c||"（無通路別）")}</b><span>${esc(t||"（無型態）")}</span></div>`).join("")}</div>`;
+};
+
+// ---- 修正列（同類錯誤用緊湊列表，勾選即採用） ----
+const tip=g=>{const t=[g.info,...g.notes.filter(n=>!n.startsWith("店名含"))].filter(Boolean).join("\n");return t?`<span class="tip" tabindex="0" title="${esc(t)}" aria-label="${esc(t)}">ⓘ</span>`:"";};
+const lv=x=>`<span class="lv ${x==="S"?"s":x==="A"?"a":""}">${esc(x)}</span>`;
+function leaderHTML(g){
+  const s=g.rows.filter(r=>S(r["客戶等級"])==="S").length,a=g.rows.filter(r=>S(r["客戶等級"])==="A").length;
+  const tag=[s===0?"無主訪人":s>1?`${s} 位主訪人`:"",a?`${a} 位 A`:""].filter(Boolean).join("・");
+  const opts=g.rows.map(r=>{const n=S(r["執行人員"])||S(r["客戶名稱"])||r["客戶ID"];return `<option value="${r._i}" ${r._i===g.value?"selected":""}>${esc(n)}（${esc(r["客戶ID"])}・${esc(S(r["客戶等級"])||"空白")}）${r._i===g.suggested?" 建議":""}</option>`;}).join("");
+  return `<div class="rw" data-gid="${g.id}" data-status="${g.status}"><input type="checkbox" class="ck" aria-label="採用此修正">
+    <div class="who" title="${esc(g.reason||"")}"><strong>${esc(g.name)}</strong> <span class="mono code">${esc(g.code)}</span> <span class="warnline xs">${tag}</span></div>${infoHTML(g)}
+    <div class="fix"><div class="ff"><select class="in" data-lead aria-label="主訪人"><option value="">請選擇主訪人</option>${opts}</select></div></div><div class="vm"></div></div>`;
+}
+function fieldsHTML(g){
+  const r0=g.rows[0],one=g.fields.length===1;
+  const out=g.fields.map(f=>{
+    const cur=g.rule==="店名空白"?wsMark(S(r0[f])||""):esc(S(r0[f])||"（空白）");
+    let ctl;
+    if(g.kind==="select"){const opts=g.options||[],sug=g.suggested&&opts.includes(g.suggested)?g.suggested:null,list=sug?[sug,...opts.filter(o=>o!==sug)]:opts;
+      ctl=`<select class="in" data-field="${esc(f)}" aria-label="${esc(f)}"><option value="">請選擇</option>${list.map(o=>`<option value="${esc(o)}" ${g.vals[f]===o?"selected":""}>${esc(o)}${o===sug?"（建議）":""}</option>`).join("")}</select>`;
+    }else ctl=`<input class="in mono" type="text" data-field="${esc(f)}" value="${esc(g.vals[f]||"")}" spellcheck="false" autocomplete="off" aria-label="${esc(f)}" placeholder="${one?(g.rule==="傳統代碼"?"0000-00000":g.rule==="餐酒代碼"?"0000-0-0000":"修正後"):esc(f)}">`;
+    return `<div class="ff"><span class="bad mono" title="${esc(f)}">${cur}</span><span class="arr">→</span>${ctl}</div>`;}).join("");
+  const chips=g.chips.length?`<div class="chips">${g.chips.map((c,i)=>`<button type="button" class="chipbtn" data-chip="${i}" title="${esc(c.hint||"")}">${esc(c.label)}${c.hint?`<small>${esc(c.hint)}</small>`:""}</button>`).join("")}</div>`:"";
+  return out+chips;
+}
+function cardHTML(g){
+  if(g.kind==="leader")return leaderHTML(g);
+  const meta=[g.name+" "+g.code,g.area?"所屬區域："+g.area:"",g.rows.length>1?`${g.rows.length} 列`:""].filter(Boolean).join(" ・ ");
+  return `<div class="rw" data-gid="${g.id}" data-status="${g.status}"><input type="checkbox" class="ck" aria-label="採用此修正">
+    <div class="who" title="${esc(meta)}"><strong>${esc(g.name)}</strong> <span class="mono code">${esc(g.code)}</span>${tip(g)}${g.warnPUA?` <span class="warnline xs">⚠ 疑似缺字，請對照原店名</span>`:""}</div>${infoHTML(g)}
+    <div class="fix">${fieldsHTML(g)}</div><div class="vm"></div></div>`;
+}
+// 兩段式按鈕：第一下變成確認，第二下才生效
+function closeBtnHTML(keys){
+  const on=keys.every(k=>ST.model.closed.has(k));
+  const multi=keys.length>1?`（共 ${keys.length} 家店）`:"";
+  return on?`<span class="chip mute">結束營業</span><button type="button" class="shopbtn" data-reopen>復原</button>`
+    :`<button type="button" class="shopbtn" data-close data-multi="${esc(multi)}" title="整家店的所有客戶列改為結束營業${esc(multi)}">設為結束營業</button>`;
+}
+function refreshCard(el,g,full){
+  if(full){el.outerHTML=cardHTML(g);el=document.querySelector(`[data-gid="${g.id}"]`);}
+  const v=validateGroup(ST.model,g);
+  el.dataset.status=g.status;
+  el.classList.toggle("closed",isClosed(ST.model,g));
+  const cb=el.querySelector("input.ck");cb.checked=g.status==="done";cb.disabled=!v.ok;
+  const e=v.items.find(i=>i.level==="err"),w=v.items.find(i=>i.level==="warn");
+  const empty=g.kind==="leader"?g.value==null:g.fields.every(f=>!(g.vals[f]||"").trim());
+  el.querySelector(".vm").innerHTML=e?(empty?"":`<span class="m err">× ${esc(e.text)}</span>`):w?`<span class="m warn">！${esc(w.text)}</span>`:`<span class="m ok">✓${g.kind==="leader"&&g.value!=null?(n=>n?` 改 ${n} 列`:"")(g.rows.filter(r=>S(r["客戶等級"])!==(r._i===g.value?"S":"-")).length):""}</span>`;
+  el.querySelector(".vm").insertAdjacentHTML("beforeend",`<span class="shopacts">${g.status==="done"?`<button type="button" class="shopbtn undo" data-undo title="取消採用，回到待處理">↩ 取消採用</button>`:""}${closeBtnHTML(shopKeysOf(g))}</span>`);
+  return el;
+}
+
+// 去尾數建議若代碼重複，不納入「全部採用」
+const bulkOK=g=>{const v=validateGroup(ST.model,g);return v.ok&&!v.items.some(i=>i.dup);};
+
+// ---- 規則頁 ----
+function filtered(rule){
+  const f=ST.filter[rule]||"pending",q=(ST.search[rule]||"").trim().toLowerCase();
+  return scopedGroups(rule).filter(g=>(f==="all"||stateOf(g)===f)&&(!q||[g.name,g.code,g.area,g.suo,g.chan,g.type,...orgOf(g).flat(),...addrOf(ST.model,g),...visitorsOf(ST.model,g).map(v=>v.full)].join("\u0001").toLowerCase().includes(q)));
+}
+function renderRule(rule){
+  const R=RULE_BY_KEY[rule],all=scopedGroups(rule),c=counts(all),f=ST.filter[rule]||"pending";
+  const readyN=filtered(rule).filter(g=>stateOf(g)==="pending"&&bulkOK(g)).length;
+  const doneN=filtered(rule).filter(g=>g.status==="done").length;
+  const bulk=R.kind==="select"?`<span class="bulkset">全部設為<select class="in" id="bulkVal"><option value="">請選擇</option>${[...new Set(all.flatMap(g=>g.options||[]))].map(o=>`<option>${esc(o)}</option>`).join("")}</select><button type="button" class="btn sm" data-act="bulkset">套用</button></span>`:"";
+  $("pane").innerHTML=`<section class="panel"><div class="phead"><h2>${esc(R.title)}<span class="cnt">${fmt(all.length)} 項</span></h2><div class="right">${esc(R.short)}<details class="more"><summary>詳細規則</summary>${esc(R.right)}</details></div></div>
+    ${all.length===0?`<div class="empty">沒有異常。</div>`:`
+    <div class="toolbar"><div class="seg" role="group" aria-label="狀態">${[["pending","待處理",c.pending],["done","已確認",c.done],["all","全部",all.length]].map(([k,t,n])=>`<button type="button" class="${f===k?"on":""}" data-filter="${k}">${t} ${fmt(n)}</button>`).join("")}</div>
+      ${all.length>10?`<input type="search" id="q" class="in" placeholder="搜尋店名、地址、訪員" value="${esc(ST.search[rule]||"")}" aria-label="搜尋">`:""}
+      ${bulk}<button type="button" class="btn primary" data-act="confirmall" ${readyN?"":"disabled"}>全部採用（${fmt(readyN)}）</button>${doneN?`<button type="button" class="btn" data-act="undoall">↩ 全部取消採用（${fmt(doneN)}）</button>`:""}</div>
+    <div id="leadHint" class="leadhint" role="status"></div><div class="rwh"><span></span><span>店家</span><span class="cth">通路別／店家型態</span><span>營業處／所</span><span>地址</span><span>訪員</span><span>${R.kind==="leader"?"主訪人（選一位）":"現值 → 修正後"}</span><span></span></div><div id="list"></div><div id="pager" class="pager"></div>`}
+  </section>`;
+  if(all.length)renderList(rule);
+  renderLeadHint();
+}
+function renderList(rule){
+  const list=filtered(rule),pages=Math.max(1,Math.ceil(list.length/PAGE));
+  let p=Math.min(ST.page[rule]||0,pages-1);ST.page[rule]=p;
+  const slice=list.slice(p*PAGE,p*PAGE+PAGE);
+  $("list").innerHTML=slice.length?slice.map(cardHTML).join(""):`<div class="empty">沒有符合條件的項目。</div>`;
+  slice.forEach(g=>refreshCard(document.querySelector(`[data-gid="${g.id}"]`),g,false));
+  $("pager").innerHTML=pages>1?`<button type="button" class="btn" data-page="-1" ${p===0?"disabled":""}>上一頁</button><span>第 ${p+1} / ${pages} 頁（共 ${fmt(list.length)} 項）</span><button type="button" class="btn" data-page="1" ${p>=pages-1?"disabled":""}>下一頁</button>`:`<span>共 ${fmt(list.length)} 項</span>`;
+}
+
+// ---- 總覽 ----
+function renderOverview(){
+  const rows=RULES.map(r=>{const g=ruleGroups(r.key),c=counts(g);
+    return `<tr><td><b>${esc(r.title)}</b></td><td class="muted">${esc(r.short)}</td><td class="num">${fmt(g.length)}</td><td class="num">${fmt(c.done)}</td><td class="num ${c.pending?"warnc":""}">${fmt(c.pending)}</td><td><button type="button" class="btn sm" data-tab="${r.key}">${g.length?"處理":"查看"}</button></td></tr>`;}).join("");
+  $("pane").innerHTML=`<section class="panel"><div class="phead"><h2>總覽</h2><p class="right">${esc(ST.fileName)}：匯入 ${fmt(ST.model.rows.length)} 筆，納入檢查 ${fmt(ST.model.base.length)} 筆。</p></div>
+    <div class="tbl"><table><thead><tr><th>檢查項目</th><th>規則</th><th class="num">異常店家</th><th class="num">已確認</th><th class="num">待處理</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+
+// ---- 店家維護 ----
+const SHOP_MAX=50;
+function shopCardHTML(k){
+  const rows=ST.model.shops.get(k),r=rows[0],g={rows};
+  const open=rows.filter(x=>S(x["營業狀態"])==="營業中").length;
+  return `<div class="rw shop${ST.model.closed.has(k)?" closed":""}" data-shop="${esc(encodeURIComponent(k))}"><span></span>
+    <div class="who" title="${esc((S(r["店家名稱"])||"")+" "+(S(r["店家代碼"])||""))}"><strong>${esc(S(r["店家名稱"])||"(無店名)")}</strong> <span class="mono code">${esc(S(r["店家代碼"])||"(無代碼)")}</span></div>${infoHTML(g)}
+    <div class="fix">${rows.length} 筆客戶資料${open<rows.length?`（營業中 ${open} 筆）`:""}</div><div class="vm"><span class="shopacts">${closeBtnHTML([k])}</span></div></div>`;
+}
+function shopMatches(){
+  const q=(ST.search["__shop"]||"").trim().toLowerCase();if(q.length<2)return null;
+  const hit=[];
+  for(const [k,rows] of ST.model.shops){
+    if(!rows.some(r=>S(r["營業狀態"])==="營業中"))continue;
+    if(rows.some(r=>["店家名稱","店家代碼","店家地址","執行人員","營業處名稱","營業所/課"].some(f=>(S(r[f])??"").toLowerCase().includes(q))))hit.push(k);
+  }
+  return hit;
+}
+const shopHead=`<div class="rwh"><span></span><span>店家</span><span class="cth">通路別／店家型態</span><span>營業處／所</span><span>地址</span><span>訪員</span><span>客戶資料</span><span>營業狀態</span></div>`;
+function renderShopList(){
+  const hit=shopMatches(),closed=[...ST.model.closed];
+  $("shopResult").innerHTML=hit==null?`<div class="empty">輸入至少 2 個字搜尋營業中的店家。</div>`
+    :hit.length?shopHead+`<div class="shoplist">${hit.slice(0,SHOP_MAX).map(shopCardHTML).join("")}</div><div class="pager">找到 ${fmt(hit.length)} 家${hit.length>SHOP_MAX?`，顯示前 ${SHOP_MAX} 家，請輸入更完整的關鍵字`:""}</div>`
+    :`<div class="empty">找不到符合的店家。</div>`;
+  $("shopClosed").innerHTML=closed.length?`<h3>本次設為結束營業（${fmt(closed.length)} 家）</h3>`+shopHead+`<div class="shoplist">${closed.map(shopCardHTML).join("")}</div>`:"";
+}
+function renderShops(){
+  $("pane").innerHTML=`<section class="panel"><div class="phead"><h2>店家維護</h2><div class="right">設為結束營業：整家店的所有客戶列一起改</div></div>
+    <div class="toolbar"><input type="search" id="shopQ" class="in" placeholder="搜尋店名、代碼、地址、訪員" value="${esc(ST.search["__shop"]||"")}" aria-label="搜尋店家"></div>
+    <div id="shopResult"></div><div id="shopClosed"></div></section>`;
+  renderShopList();
+}
+
+// ---- 樞紐 ----
+function renderPivot(){
+  const m=new Map();
+  for(const r of ST.model.base){const a=S(r["通路別"])??"(未設定)",b=S(r["店家型態"])??"(未設定)",c=S(r["店家等級"])??"(未設定)";
+    if(!m.has(a))m.set(a,new Map());const mb=m.get(a);if(!mb.has(b))mb.set(b,new Map());const mc=mb.get(b);mc.set(c,(mc.get(c)||0)+(r["店家代碼"]!=null?1:0));}
+  let grand=0;
+  const cards=[...m.keys()].sort().map(a=>{
+    const types=[...m.get(a).keys()].sort(),lv=[...new Set(types.flatMap(t=>[...m.get(a).get(t).keys()]))].sort();
+    const colTot=new Map();let tot=0;
+    const rows=types.map(t=>{let rt=0;const cells=lv.map(l=>{const n=m.get(a).get(t).get(l)||0;rt+=n;colTot.set(l,(colTot.get(l)||0)+n);return `<td class="num">${n?fmt(n):'<span class="muted">·</span>'}</td>`;}).join("");tot+=rt;return `<tr><td>${esc(t)}</td>${cells}<td class="num"><b>${fmt(rt)}</b></td></tr>`;}).join("");
+    grand+=tot;
+    return `<div class="pv${lv.length>5?" wide":""}"><div class="pvh"><h3>${esc(a.replace(/,$/,""))}</h3><b>${fmt(tot)}</b></div><table><thead><tr><th>店家型態</th>${lv.map(l=>`<th class="num">${esc(l)}</th>`).join("")}<th class="num">合計</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>合計</td>${lv.map(l=>`<td class="num">${fmt(colTot.get(l)||0)}</td>`).join("")}<td class="num">${fmt(tot)}</td></tr></tfoot></table></div>`;}).join("");
+  $("pane").innerHTML=`<section class="panel"><div class="phead"><h2>樞紐統計</h2><p class="right">店家代碼計數　總計 <b>${fmt(grand)}</b></p></div><div class="pvgrid">${cards}</div></section>`;
+}
+
+// ---- 匯出 ----
+async function renderExport(){
+  const {rows,patches,log,conflicts,stores}=buildExport(ST.model);
+  const all=uniqueGroups(true),c=counts(all);
+  const sx=buildStoreExport(ST.model,patches,null);
+  const needStore=sx.rows.length>0,custLocked=needStore&&!ST.storeOk;
+  const byTab=RULES.map(r=>[r.title,all.filter(g=>g.rule===r.key&&g.status==="done"&&groupPatch(g).length).length]).filter(x=>x[1]);
+  if(ST.model.closed.size)byTab.push(["結束營業",ST.model.closed.size]);
+  const storeDone=ST.storeOk;
+  const storeCard=needStore?`<div class="step${storeDone?" done":""}"><div class="sh"><span class="no">1</span><h3>先到後台改店家代碼</h3><span class="chip ${storeDone?"ok":"warn"}">${storeDone?"已在後台完成":"待到後台處理"}</span></div>
+      <div class="sb">${storeLinksHTML(sx)}
+      <div class="acts">${storeDone?`<button type="button" class="btn" id="relockCust">還沒改好</button>`:`<button type="button" class="btn confirm" id="unlockCust" title="後台都改好再按，才會開放第 2 步"><span class="ck-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>我已在後台改好</span></button>`}</div></div></div>`:"";
+  const custCard=`<div class="step${custLocked?" locked":""}${ST.justUnlocked?" unlocked":""}"><div class="sh">${needStore?`<span class="no">2</span>`:""}<h3>客戶匯入檔</h3>${custLocked?`<span class="chip warn">先完成第 1 步</span>`:""}</div>
+      <div class="sb"><div class="acts"><button type="button" class="btn primary" id="dlImport" ${rows.length&&!custLocked?"":"disabled"}>下載匯入檔（.xlsx）</button></div>
+      <p class="note">重新整理會清除修正，離開前請先下載。</p></div></div>`;
+  $("pane").innerHTML=`<section class="panel"><div class="phead"><h2>匯出匯入檔</h2><p class="right">${byTab.length?"本次匯整："+byTab.map(([t,n])=>`${esc(t)} ${fmt(n)} ${t==="結束營業"?"店":"項"}`).join("、")+`（涉及 ${fmt(stores)} 家店）`:"尚無已確認的修改"}</p></div>
+    ${conflicts.length?`<div class="warnbox" style="margin:0 18px 8px"><b>${conflicts.length} 格被不同頁籤改成不同值（採用後者）</b><ul>${conflicts.slice(0,12).map(x=>`<li>${esc(S(x.row["店家名稱"])||"")}（客戶ID ${esc(x.row["客戶ID"])}）${esc(x.field)}：${esc(x.aRule)}「${esc(x.a)}」→ ${esc(x.bRule)}「${esc(x.b)}」</li>`).join("")}</ul></div>`:""}
+    <div class="steps2">${storeCard}${custCard}</div>
+    <h3>修正後複查</h3><div id="recheck" class="muted">計算中…</div>
+    </section>`;
+  $("dlImport").addEventListener("click",()=>exportFile("import"));
+  if($("unlockCust"))$("unlockCust").addEventListener("click",()=>{ST.storeOk=true;ST.justUnlocked=true;renderExport();setTimeout(()=>{ST.justUnlocked=false;},1500);});
+  if($("relockCust"))$("relockCust").addEventListener("click",()=>{ST.storeOk=false;renderExport();});
+  await tick();
+  const after=analyze(applyPatches(ST.model.rows,patches));
+  const warns=[];for(const g of all)if(g.status==="done"){const v=validateGroup(ST.model,g);v.items.filter(i=>i.level==="warn").forEach(i=>warns.push(`${g.name}（${g.code}）：${i.text}`));}
+  $("recheck").className="";
+  $("recheck").innerHTML=`<div class="tbl"><table><thead><tr><th>檢查項目</th><th class="num">原異常列數</th><th class="num">修正後仍異常</th><th>狀態</th></tr></thead><tbody>${RULES.map(r=>{
+    const b=ST.model.out[r.key].length,a=after.out[r.key].length;
+    return `<tr><td>${esc(r.title)}</td><td class="num">${fmt(b)}</td><td class="num ${a?"warnc":""}">${fmt(a)}</td><td>${b===0?'<span class="chip mute">無異常</span>':a===0?'<span class="chip ok">已全部修正</span>':a<b?'<span class="chip warn">部分修正</span>':'<span class="chip warn">尚未修正</span>'}</td></tr>`;}).join("")}</tbody></table></div>`+
+    (warns.length?`<div class="warnbox"><b>請留意 ${warns.length} 項提醒</b><ul>${warns.slice(0,12).map(w=>`<li>${esc(w)}</li>`).join("")}</ul>${warns.length>12?`<p>其餘 ${warns.length-12} 項請回到各頁籤查看。</p>`:""}</div>`:"");
+}
+async function loadStoreIds(file){
+  if(!file)return;
+  try{
+    setStatus("讀取店家資料中…");await tick();
+    const wb=XLSX.read(await file.arrayBuffer(),{type:"array",dense:true});
+    const byCode=new Map(),byName=new Map();let n=0;
+    for(const name of wb.SheetNames){
+      const a=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null,blankrows:false});
+      if(!a.length)continue;const h=a[0].map(x=>String(x??"").trim());
+      const ci=h.findIndex(x=>x.startsWith("店家ID")),cc=h.findIndex(x=>x.startsWith("店家代碼")),cn=h.findIndex(x=>x.startsWith("店家名稱"));
+      if(ci<0||(cc<0&&cn<0))continue;
+      for(let i=1;i<a.length;i++){const id=S(a[i][ci])?.trim();if(!id)continue;
+        const c=cc<0?"":(S(a[i][cc])??"").trim(),nm=cn<0?"":(S(a[i][cn])??"").trim();n++;
+        if(c){if(!byCode.has(c))byCode.set(c,[]);byCode.get(c).push({id,name:nm});}
+        if(nm){if(!byName.has(nm))byName.set(nm,[]);byName.get(nm).push(id);}}
+    }
+    if(!n)throw new Error("找不到「店家ID」欄位，請使用系統匯出的店家資料（第一列為標題）。");
+    ST.storeIds={byCode,byName,n};setStatus(`已載入店家資料 ${fmt(n)} 筆。`);
+    if(ST.tab==="export")renderExport();
+  }catch(err){setStatus("載入店家資料失敗："+(err&&err.message||err),true);}
+}
+async function exportFile(kind){
+  let downloads=null;try{downloads=await window.claude?.use?.("downloads");}catch(e){}
+  if(typeof ExcelJS==="undefined"){setStatus("匯出元件尚未載入，請稍後再試。",true);return;}
+  const exp=buildExport(ST.model),log=exp.log;
+  const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}`;
+  try{
+    let wb,name;
+    const hms=[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,"0")).join("");
+    if(kind==="store"){const sx=buildStoreExport(ST.model,exp.patches,ST.storeIds);if(!sx.rows.length){setStatus("沒有店家代碼異動，不需匯出店家匯入檔。");return;}wb=storeWorkbook(ExcelJS,sx.rows);name=`店家匯入${ymd}${hms}.xlsx`;}
+    else if(kind==="import"){wb=templateWorkbook(ExcelJS,exp.rows);name=`客戶資料${ymd}${hms}.xlsx`;}
+    else{wb=logWorkbook(ExcelJS,log);name=`客戶資料修正紀錄_${ymd}.xlsx`;}
+    const buf=await wb.xlsx.writeBuffer();
+    const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    if(downloads)await downloads.save({filename:name,data:blob});
+    else{const a=document.createElement("a");const u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);}
+    setStatus(`已儲存 ${name}`);
+    if(kind==="store"){ST.storeDl=true;if(ST.tab==="export")renderExport();}
+  }catch(e){if(e&&e.code==="declined")setStatus("已取消儲存。");else setStatus("匯出失敗："+(e&&e.message||e),true);}
+}
+
+// ---- 主繪製 ----
+function renderPane(){
+  if(!ST.model){return;}
+  const t=ST.tab;
+  if(t==="overview")renderOverview();else if(t==="pivot")renderPivot();else if(t==="export")renderExport();else if(t==="shops")renderShops();else renderRule(t);
+}
+function go(tab){ST.tab=tab;ST.sel.clear();renderScope();renderTabs();renderPane();const st=document.querySelector(".sticky"),y=$("pane").offsetTop-st.offsetHeight-8;if(window.scrollY>y)window.scrollTo(0,Math.max(0,y));}
+
+// ---- 事件 ----
+const disarm=()=>document.querySelectorAll(".shopbtn.arm").forEach(b=>{b.classList.remove("arm");b.textContent="設為結束營業";});
+document.addEventListener("click",e=>{if(!e.target.closest("[data-close]"))disarm();});
+const closeVis=keep=>document.querySelectorAll("details.vmore[open]").forEach(d=>{if(d!==keep)d.open=false;});
+document.addEventListener("click",e=>closeVis(e.target.closest("details.vmore")));
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeVis();});
+
+// ---- 同通路＋同區域：沿用同一位主訪人 ----
+const baseName=n=>n.replace(/-\d{5,}$/,"").trim();
+const rowPerson=r=>{const n=[...new Set(namesIn(r).map(baseName))];return n.length===1&&!/^\d+$/.test(n[0])?n[0]:null;};
+function bestRowFor(g,person){
+  const score=r=>(S(r["客戶等級"])==="S"?2:0)+(namesIn(r).some(n=>PERSON.test(n))?1:0);
+  return g.rows.filter(r=>{const n=namesIn(r).map(baseName);return n.length&&n.every(x=>x===person);}).sort((a,b)=>score(b)-score(a))[0]||null;
+}
+// 以店家地址的「縣市＋XX區／鄉／鎮／市」分區；抓不到才退回店家所屬區域
+function distOf(g){
+  if(g._dist!==undefined)return g._dist;
+  let d="";
+  for(const r of g.rows){
+    const a=(S(r["店家地址"])??"").replace(/[\s\d　]/g,"").replace(/臺/g,"台");
+    const m=a.match(/([^市縣]{1,4}[市縣])([^市縣區鄉鎮]{1,4}[區鄉鎮市])/);
+    if(m){d=m[1]+m[2];break;}
+  }
+  return g._dist=d||g.area||"";
+}
+function leadSimilar(src,person){
+  const k=distOf(src);if(!k)return[];
+  return scopedGroups("主訪人數").filter(x=>x!==src&&x.chan===src.chan&&distOf(x)===k&&stateOf(x)==="pending"&&bestRowFor(x,person));
+}
+function renderLeadHint(){
+  const el=document.getElementById("leadHint");if(!el)return;
+  const h=ST.leadHint;if(!h||ST.tab!=="主訪人數"){el.innerHTML="";return;}
+  const src=ST.gmap.get(h.gid);if(!src){el.innerHTML="";return;}
+  const L=leadSimilar(src,h.person);
+  if(!L.length){el.innerHTML="";ST.leadHint=null;return;}
+  const ch=(src.chan||"（無通路別）").replace(/[,，]\s*$/,""),ar=distOf(src)||"（無區域）";
+  el.innerHTML=`<span>💡 「<b>${esc(h.person)}</b>」在「${esc(ch)}／${esc(ar)}」還有 <b>${fmt(L.length)}</b> 家待處理的店也有這位訪員，要一併設為主訪人嗎？</span><button type="button" class="btn sm primary" data-act="leadapply">一併設為主訪人（${fmt(L.length)}）</button><button type="button" class="btn sm" data-act="leaddismiss">不用</button>`;
+}
+function leadApply(){
+  const h=ST.leadHint;if(!h)return;const src=ST.gmap.get(h.gid);if(!src)return;
+  let n=0;for(const x of leadSimilar(src,h.person)){const r=bestRowFor(x,h.person);if(!r)continue;x.value=r._i;x.reason=`沿用同通路／同行政區主訪人「${h.person}」`;x.status=validateGroup(ST.model,x).ok?"done":"pending";n++;}
+  ST.leadHint=null;setStatus(`已將「${h.person}」套用到同通路／同行政區的 ${fmt(n)} 家店。若要復原，請切到「已確認」按「取消採用」。`);
+  const y=window.scrollY;renderRule(ST.tab);renderTabs();window.scrollTo(0,y);
+}
+function groupOf(el){const a=el.closest("[data-gid]");return a?{el:a,g:ST.gmap.get(a.dataset.gid)}:null;}
+function touched(g,el){g.status=validateGroup(ST.model,g).ok?"done":"pending";refreshCard(el,g,false);renderTabs();}
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab]");if(t&&ST.model){go(t.dataset.tab);return;}
+  const f=e.target.closest("[data-filter]");if(f){const r=ST.tab;ST.filter[r]=f.dataset.filter;ST.page[r]=0;renderRule(r);return;}
+  const pg=e.target.closest("[data-page]");if(pg){ST.page[ST.tab]=(ST.page[ST.tab]||0)+Number(pg.dataset.page);renderList(ST.tab);$("pane").scrollIntoView({behavior:"smooth",block:"start"});return;}
+  const ud=e.target.closest("[data-undo]");
+  if(ud){const x=groupOf(ud);if(!x)return;x.g.status="pending";const y=window.scrollY;
+    setStatus(`已取消採用「${x.g.name}」，回到待處理。`);renderRule(ST.tab);renderTabs();window.scrollTo(0,y);return;}
+  const sb=e.target.closest("[data-close],[data-reopen]");
+  if(sb){
+    if(sb.hasAttribute("data-close")&&!sb.classList.contains("arm")){
+      disarm();sb.classList.add("arm");sb.textContent="確定結束營業？"+(sb.dataset.multi||"");return;}
+    const card=sb.closest(".rw"),keys=card.dataset.shop?[decodeURIComponent(card.dataset.shop)]:shopKeysOf(ST.gmap.get(card.dataset.gid));
+    const close=sb.hasAttribute("data-close");
+    for(const k of keys)close?ST.model.closed.add(k):ST.model.closed.delete(k);
+    const names=keys.map(k=>S(ST.model.shops.get(k)[0]["店家名稱"])||"(無店名)").join("、");
+    setStatus(close?`已將「${names}」設為結束營業（整家店）。可在「店家維護」復原。`:`已復原「${names}」。`);
+    const y=window.scrollY;if(ST.tab==="shops")renderShopList();else renderRule(ST.tab);renderTabs();window.scrollTo(0,y);return;
+  }
+  const chip=e.target.closest("[data-chip]");
+  if(chip){const x=groupOf(chip);if(!x)return;const c=x.g.chips[Number(chip.dataset.chip)];const inp=x.el.querySelector("input[data-field]");inp.value=c.value;x.g.vals[inp.dataset.field]=c.value;touched(x.g,x.el);inp.focus();return;}
+  const act=e.target.closest("[data-act]");if(!act)return;
+  const a=act.dataset.act;
+  if(a==="leadapply"){leadApply();return;}
+  if(a==="leaddismiss"){ST.leadHint=null;renderLeadHint();return;}
+  if(a==="confirmall"){let n=0;for(const g of filtered(ST.tab))if(stateOf(g)==="pending"&&bulkOK(g)){g.status="done";n++;}
+    setStatus(`已確認 ${fmt(n)} 項。`);renderRule(ST.tab);renderTabs();return;}
+  if(a==="undoall"){const L=filtered(ST.tab).filter(g=>g.status==="done");
+    if(!L.length||!confirm(`確定取消採用目前清單中已確認的 ${L.length} 項？`))return;
+    for(const g of L)g.status="pending";setStatus(`已取消採用 ${fmt(L.length)} 項，回到待處理。`);renderRule(ST.tab);renderTabs();return;}
+  if(a==="bulkset"){const v=$("bulkVal").value;if(!v){setStatus("請先選擇要設定的值。",true);return;}
+    let ok=0;for(const g of filtered(ST.tab)){if(stateOf(g)!=="pending"||!g.options||!g.options.includes(v))continue;g.vals[g.fields[0]]=v;if(validateGroup(ST.model,g).ok){g.status="done";ok++;}}
+    setStatus(`已套用 ${fmt(ok)} 項。`);renderRule(ST.tab);renderTabs();}
+});
+document.addEventListener("input",e=>{
+  const inp=e.target.closest("input[data-field]");
+  if(inp){const x=groupOf(inp);if(!x)return;x.g.vals[inp.dataset.field]=inp.value;touched(x.g,x.el);return;}
+  if(e.target.id==="shopQ"){ST.search["__shop"]=e.target.value;renderShopList();return;}
+  if(e.target.id==="q"){ST.search[ST.tab]=e.target.value;ST.page[ST.tab]=0;renderList(ST.tab);}
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="scOffice"||t.id==="scSuo"){const k=ST.tab,sc=ST.scopes[k]||(ST.scopes[k]={office:"",suo:""});if(t.id==="scOffice"){sc.office=t.value;sc.suo="";}else sc.suo=t.value;ST.page={};renderScope();renderRule(k);return;}
+  if(t.matches("select[data-lead]")){const x=groupOf(t);if(!x)return;x.g.value=t.value===""?null:Number(t.value);touched(x.g,x.el);
+    {const r=x.g.value==null?null:x.g.rows.find(z=>z._i===x.g.value),pp=r?rowPerson(r):null;ST.leadHint=pp?{gid:x.g.id,person:pp}:null;renderLeadHint();}return;}
+  if(t.matches("select[data-field]")){const x=groupOf(t);if(!x)return;x.g.vals[t.dataset.field]=t.value;touched(x.g,x.el);return;}
+  if(t.matches("input[type=radio]")){const x=groupOf(t);if(!x)return;x.g.value=Number(t.value);touched(x.g,x.el);return;}
+  if(t.matches("input.ck")){const x=groupOf(t);if(!x)return;x.g.status=t.checked?"done":"pending";setStatus(t.checked?`已確認「${x.g.name}」。要復原請切到「已確認」按「取消採用」。`:`已取消採用「${x.g.name}」。`);
+    const filt=ST.filter[ST.tab]||"pending";if(filt!=="all"&&x.g.status!==filt)renderRule(ST.tab);else refreshCard(x.el,x.g,false);renderTabs();}
+});
+
+// ---- 試算表式操作：Enter 下移、Ctrl+D 複製上列、貼上整欄 ----
+const CELL="[data-field],[data-lead]";
+function setCell(t,v){const x=groupOf(t);if(!x)return;
+  if(t.matches("[data-lead]")){if(![...t.options].some(o=>o.value===v))return;t.value=v;x.g.value=v===""?null:Number(v);}
+  else{if(t.tagName==="SELECT"&&![...t.options].some(o=>o.value===v))return;t.value=v;x.g.vals[t.dataset.field]=v;}
+  touched(x.g,x.el);}
+document.addEventListener("keydown",e=>{
+  const t=e.target.closest(CELL);if(!t)return;const row=t.closest(".rw");if(!row)return;
+  if(e.key==="Enter"||(t.tagName==="INPUT"&&(e.key==="ArrowDown"||e.key==="ArrowUp"))){
+    const n=e.key==="ArrowUp"?row.previousElementSibling:row.nextElementSibling;
+    if(n&&n.classList.contains("rw")){const f=n.querySelector(CELL);if(f){e.preventDefault();f.focus();if(f.select)f.select();}}return;}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="d"){
+    const p=row.previousElementSibling;if(!p||!p.classList.contains("rw"))return;
+    const i=[...row.querySelectorAll(CELL)].indexOf(t),src=p.querySelectorAll(CELL)[i];if(!src)return;
+    e.preventDefault();setCell(t,src.value);}
+});
+document.addEventListener("paste",e=>{
+  const t=e.target.closest("input[data-field]");if(!t)return;
+  const lines=((e.clipboardData||window.clipboardData).getData("text")||"").replace(/\r/g,"").split("\n");
+  if(lines.length&&lines[lines.length-1]==="")lines.pop();
+  if(lines.length<2)return;
+  e.preventDefault();let row=t.closest(".rw");const k=[...row.querySelectorAll("input[data-field]")].indexOf(t);
+  for(const ln of lines){if(!row||!row.classList.contains("rw"))break;const f=row.querySelectorAll("input[data-field]")[k];if(f)setCell(f,ln.split("\t")[0].trim());row=row.nextElementSibling;}
+});
+
+// ---- 匯入 ----
+async function handleFile(file){
+  if(!file)return;
+  setStatus("讀取檔案中…");await tick();
+  try{
+    const buf=await file.arrayBuffer();
+    setStatus(`解析 Excel 中…（${(buf.byteLength/1048576).toFixed(1)} MB，筆數多時需要數秒）`);await tick();
+    const wb=XLSX.read(buf,{type:"array",dense:true,cellText:false,cellDates:false});
+    let aoa=null;
+    for(const name of wb.SheetNames){
+      const a=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:null,blankrows:false});
+      if(a.length&&a[0]&&REQUIRED.every(c=>a[0].map(x=>String(x??"").trim()).includes(c))){aoa=a;break;}
+    }
+    if(!aoa){const first=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null,blankrows:false})[0]||[];
+      throw new Error("找不到客戶資料欄位。缺少："+REQUIRED.filter(c=>!first.map(x=>String(x??"").trim()).includes(c)).join("、")+"（第一列需為標題列）");}
+    setStatus("套用檢查規則、產生建議值中…");await tick();
+    const head=aoa[0].map(x=>String(x??"").trim()),idx=COLS.map(c=>head.indexOf(c));
+    const rows=new Array(aoa.length-1);
+    for(let i=1;i<aoa.length;i++){const a=aoa[i],o={};for(let j=0;j<COLS.length;j++){const v=idx[j]<0?null:a[idx[j]];o[COLS[j]]=(v===""||v===undefined)?null:v;}rows[i-1]=o;}
+    const model=buildModel(rows);
+    ST.model=model;ST.storeDl=false;ST.storeOk=false;ST.scopes={};ST.fileName=file.name;ST.tab="overview";ST.filter={};ST.page={};ST.search={};ST.sel.clear();
+    ST.gmap=new Map();for(const g of uniqueGroups())ST.gmap.set(g.id,g);
+    $("drop").classList.add("compact");$("dropText").hidden=true;$("dropMeta").hidden=false;$("reBtn").hidden=false;
+    const bad=RULES.filter(r=>ruleGroups(r.key).length>0).length;
+    document.body.classList.add("loaded");$("dropMeta").innerHTML=`<b>客戶檢查表</b><span class="fname">${esc(file.name)}</span><span>匯入 <b>${fmt(rows.length)}</b> 筆</span><span>納入檢查 <b>${fmt(model.base.length)}</b> 筆</span><span>有異常的項目 <b>${bad}</b> / ${RULES.length}</span>`;
+    $("intro").hidden=true;setStatus("");renderScope();
+    renderTabs();renderPane();
+  }catch(err){setStatus("匯入失敗："+(err&&err.message||err),true);}
+}
+(function(){const KEY="chk_fs";let v="120%";try{v=localStorage.getItem(KEY)||v;}catch(e){}
+  const apply=x=>{document.documentElement.style.setProperty("--fs",x);document.querySelectorAll("#fsz button").forEach(b=>b.classList.toggle("on",b.dataset.fs===x));};
+  apply(v);$("fsz").addEventListener("click",e=>{const b=e.target.closest("[data-fs]");if(!b)return;apply(b.dataset.fs);try{localStorage.setItem(KEY,b.dataset.fs);}catch(e){}});})();
+const drop=$("drop"),input=$("file");
+input.addEventListener("change",()=>{handleFile(input.files[0]);input.value="";});
+drop.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();}});
+["dragenter","dragover"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();if(ev==="drop"||!e.relatedTarget)drop.classList.remove("over");}));
+document.addEventListener("drop",e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)handleFile(f);});
+$("intro").innerHTML=`<p class="muted" style="margin:0">匯入後自動檢查：${RULES.map(r=>esc(r.title)).join("、")}</p>`;
+renderTabs();
+
+})();
+</script>
+
+</body></html>
