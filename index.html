@@ -610,6 +610,109 @@ h1{margin:0;font:900 56px/1 "Microsoft JhengHei",sans-serif;letter-spacing:.04em
 @keyframes ckstamp{0%{transform:rotate(-14deg) scale(1.8);opacity:0}60%{transform:rotate(-14deg) scale(.92);opacity:1}100%{transform:rotate(-14deg) scale(1);opacity:.9}}
 :root[data-theme="chiikawa"][data-sub="yoroi"] .card:hover::after{animation:ckstamp .3s ease-out .2s forwards}
 
+/* ── 美少女戰士風：粉彩夜空＋星光、卡片頂邊是水手服領子（深色底兩條白線）、開啟鈕帶白色蝴蝶結（只取作品的感覺，不畫角色、不放官方圖或標誌；代表物只畫簡單的形）──
+   --sma 主色、--smb 淡色、--smc 點綴色、--smcol 領子色、--smsky1/2 背景漸層、--smgo 開啟鈕字色、--smicon 卡片滑過時右上角的代表物 */
+:root[data-theme="sailor"]{--smink:#3f2a55;--smsub:#6b5a7a;
+  --b:var(--sma);--f-font:"Microsoft JhengHei",sans-serif;--f-acc:var(--sma);--f-ink:var(--smink);--f-sub:var(--smsub);--f-title:var(--smink);--f-ls:.12em;
+  --f-title-shadow:2px 2px 0 var(--smb),0 0 18px color-mix(in srgb,var(--smc) 50%,transparent);
+  --f-body-bg:radial-gradient(circle,#fff 0 1.4px,transparent 2px) 30px 40px/150px 130px,radial-gradient(circle,color-mix(in srgb,var(--smc) 80%,#fff) 0 1.8px,transparent 2.4px) 100px 95px/150px 130px,
+    radial-gradient(circle,color-mix(in srgb,var(--sma) 45%,#fff) 0 1.4px,transparent 2px) 70px 10px/150px 130px,linear-gradient(170deg,var(--smsky1),var(--smsky2));
+  --f-logo-bg:linear-gradient(135deg,var(--sma),color-mix(in srgb,var(--sma) 60%,#fff));--f-logo-color:#fff;--f-logo-radius:50%;
+  --f-logo-shadow:0 0 0 3px #fff,0 0 0 5px var(--smc),0 8px 18px -8px var(--sma);
+  --f-chip-bg:#fff;--f-line:color-mix(in srgb,var(--sma) 35%,#fff);--f-radius:16px;--f-radius-s:999px;
+  --f-card-bg:linear-gradient(180deg,var(--smcol) 0 5px,#fff 5px 6.5px,var(--smcol) 6.5px 9.5px,#fff 9.5px 11px,var(--smcol) 11px 15px,transparent 15px),#fff;
+  --f-card-border:1.5px solid color-mix(in srgb,var(--sma) 30%,#fff);
+  --f-card-shadow:0 10px 24px -16px var(--sma);--f-card-shadow-h:0 0 0 2px var(--smc),0 16px 30px -14px var(--sma);
+  --f-num:color-mix(in srgb,var(--sma) 50%,transparent);--f-v-bg:var(--smb);--f-v-color:var(--sma);--f-v-border:1px solid color-mix(in srgb,var(--sma) 45%,#fff);
+  --f-go-bg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 24'%3E%3Cpath d='M20 12L3 3q-3 9 0 18zM20 12l17-9q3 9 0 18z' fill='%23fff' stroke='%23000' stroke-opacity='.25'/%3E%3Ccircle cx='20' cy='12' r='4.5' fill='%23fff' stroke='%23000' stroke-opacity='.25'/%3E%3C/svg%3E") 9px 50%/20px 12px no-repeat,var(--sma);--f-go-color:var(--smgo)}
+/* 配色：水手月亮、水手水星、水手火星、水手木星、水手金星、小小兔、水手天王星、水手海王星、水手冥王星、水手土星、燕尾服蒙面俠（各角色的代表色；領子色跟著角色） */
+:root[data-theme="sailor"]{--sma:#e8457a;--smb:#ffd6e4;--smc:#f6c445;--smcol:#2a3f8f;--smsky1:#ece6fb;--smsky2:#fde7f0;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M62 8A42 42 0 0 0 62 92A50 50 0 0 1 62 8Z' fill='%23f6c445' stroke='%23a8761a' stroke-width='3'/%3E%3Cpath d='M72 82.0C52.0 68.4 62.4 53.2 72 63.6C81.6 53.2 92.0 68.4 72 82.0Z' fill='%23e8457a' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="mercury"]{--sma:#2b8fcc;--smb:#d4eeff;--smc:#9fe3ff;--smcol:#1f5f9e;--smsky1:#e4f3ff;--smsky2:#eef9ff;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke-linecap='round' stroke='%231f5f9e' stroke-width='9'%3E%3Cpath d='M50 50L50.0 10.0M50.0 26.0L58.6 17.6M50.0 26.0L41.4 17.6'/%3E%3Cpath d='M50 50L84.6 30.0M70.8 38.0L82.3 41.3M70.8 38.0L73.7 26.4'/%3E%3Cpath d='M50 50L84.6 70.0M70.8 62.0L73.7 73.6M70.8 62.0L82.3 58.7'/%3E%3Cpath d='M50 50L50.0 90.0M50.0 74.0L41.4 82.4M50.0 74.0L58.6 82.4'/%3E%3Cpath d='M50 50L15.4 70.0M29.2 62.0L17.7 58.7M29.2 62.0L26.3 73.6'/%3E%3Cpath d='M50 50L15.4 30.0M29.2 38.0L26.3 26.4M29.2 38.0L17.7 41.3'/%3E%3C/g%3E%3Cg fill='none' stroke-linecap='round' stroke='%23bfeaff' stroke-width='4'%3E%3Cpath d='M50 50L50.0 10.0M50.0 26.0L58.6 17.6M50.0 26.0L41.4 17.6'/%3E%3Cpath d='M50 50L84.6 30.0M70.8 38.0L82.3 41.3M70.8 38.0L73.7 26.4'/%3E%3Cpath d='M50 50L84.6 70.0M70.8 62.0L73.7 73.6M70.8 62.0L82.3 58.7'/%3E%3Cpath d='M50 50L50.0 90.0M50.0 74.0L41.4 82.4M50.0 74.0L58.6 82.4'/%3E%3Cpath d='M50 50L15.4 70.0M29.2 62.0L17.7 58.7M29.2 62.0L26.3 73.6'/%3E%3Cpath d='M50 50L15.4 30.0M29.2 38.0L26.3 26.4M29.2 38.0L17.7 41.3'/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="mars"]{--sma:#d02a3c;--smb:#ffd9dc;--smc:#ff9a3c;--smcol:#9e1f30;--smsky1:#ffe9e6;--smsky2:#fff3ec;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='31' y='6' width='38' height='88' rx='2' fill='%23fffaf0' stroke='%239e1f30' stroke-width='3.5'/%3E%3Cpath d='M41 18h18M50 18v14M42 40q8-6 16 0q-8 6-16 0M44 52h12M50 52v12q-6 4-8 10M50 64q6 4 8 10M42 82h16' fill='none' stroke='%23d02a3c' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="jupiter"]{--sma:#2f9e4f;--smb:#d8f3df;--smc:#ff86b8;--smcol:#1f6f3a;--smsky1:#e6f6e9;--smsky2:#fdf0f6;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M60 4L26 54h22L38 96L76 40H52Z' fill='%23fff27a' stroke='%231f6f3a' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='80' r='12' fill='%23e0405a' stroke='%238a1f30' stroke-width='3'/%3E%3Cpath d='M24 80m-5 0a5 5 0 1 1 5 5' fill='none' stroke='%238a1f30' stroke-width='2.5'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="venus"]{--sma:#e8780f;--smb:#ffe6c4;--smc:#f6c445;--smcol:#2a4fa8;--smsky1:#fff1de;--smsky2:#fdf6e6;--smgo:#3a2400;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23c9962a' stroke-width='4'%3E%3Cellipse cx='16' cy='16' rx='9' ry='6' transform='rotate(45 16 16)'/%3E%3Cellipse cx='29' cy='29' rx='9' ry='6' transform='rotate(-45 29 29)'/%3E%3Cellipse cx='42' cy='42' rx='9' ry='6' transform='rotate(45 42 42)'/%3E%3C/g%3E%3Cpath d='M64 83.5C31.5 61.4 48.4 36.7 64 53.6C79.6 36.7 96.5 61.4 64 83.5Z' fill='%23f08a1c' stroke='%23fff' stroke-width='3.5'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="chibi"]{--sma:#ff5fa2;--smb:#ffe0ee;--smc:#ffc6de;--smcol:#e04f95;--smsky1:#ffeaf4;--smsky2:#f7e9ff;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='70' cy='26' r='16' fill='%23f6c445' stroke='%23a8761a' stroke-width='3'/%3E%3Cpath d='M58 30h24M70 30v8' stroke='%23a8761a' stroke-width='3'/%3E%3Ccircle cx='70' cy='12' r='4' fill='none' stroke='%23a8761a' stroke-width='3'/%3E%3Cpath d='M40 81.5C7.5 59.4 24.4 34.7 40 51.6C55.6 34.7 72.5 59.4 40 81.5Z' fill='%23ff5fa2' stroke='%23fff' stroke-width='3.5'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="uranus"]{--sma:#2c3e8f;--smb:#dde3f7;--smc:#f6c445;--smcol:#1f2c6b;--smsky1:#e3e8f7;--smsky2:#f1eefa;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%232c3e8f' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M6 34H58a12 12 0 1 0-12-12'/%3E%3Cpath d='M14 54H78a10 10 0 1 1-10 10'/%3E%3Cpath d='M6 74H44'/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="neptune"]{--sma:#1f8f85;--smb:#d4f2ee;--smc:#7fd8c8;--smcol:#136b63;--smsky1:#dff4f1;--smsky2:#eaf3fb;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='45' y='60' width='10' height='36' rx='4' fill='%23d9b24a' stroke='%237a5a10' stroke-width='3'/%3E%3Ccircle cx='50' cy='38' r='30' fill='%23d9b24a' stroke='%237a5a10' stroke-width='3'/%3E%3Ccircle cx='50' cy='38' r='23' fill='%23bff0e8' stroke='%231f8f85' stroke-width='2'/%3E%3Cpath d='M38 30q6-8 14-8' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="pluto"]{--sma:#7a1f3a;--smb:#f0d8df;--smc:#c0425f;--smcol:#2a1a22;--smsky1:#ece4ea;--smsky2:#f4ecee;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 40V96' stroke='%232a1a22' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M50 40V96' stroke='%23c0425f' stroke-width='2.5'/%3E%3Cpath d='M50 35.5C27.5 20.2 39.2 3.1 50 14.8C60.8 3.1 72.5 20.2 50 35.5Z' fill='none' stroke='%232a1a22' stroke-width='6'/%3E%3Cpath d='M50 35.5C27.5 20.2 39.2 3.1 50 14.8C60.8 3.1 72.5 20.2 50 35.5Z' fill='none' stroke='%23d9b24a' stroke-width='2.5'/%3E%3Ccircle cx='50' cy='22' r='7' fill='%23a8163a' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="saturn"]{--sma:#6a3a9a;--smb:#ebdff7;--smc:#b48ae0;--smcol:#4a2470;--smsky1:#ede6f7;--smsky2:#f6eefb;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20 94L70 14' stroke='%232a1a3a' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M20 94L70 14' stroke='%23b48ae0' stroke-width='2.5' stroke-linecap='round'/%3E%3Cpath d='M70 14Q96 10 92 44Q84 28 64 24Z' fill='%23d9d0ea' stroke='%234a2470' stroke-width='3.5' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme="sailor"][data-sub="tux"]{--sma:#c21f3a;--smb:#f4dbe0;--smc:#1a1a22;--smcol:#1a1a22;--smsky1:#ece9ef;--smsky2:#f8eef0;--smgo:#fff;--smicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 50Q46 72 54 96' fill='none' stroke='%232f7a3a' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M50 72q-18-6-22 6q14 6 22-6z' fill='%233f9a4a' stroke='%231f5a2a' stroke-width='2'/%3E%3Cpath d='M50 50C28 48 26 22 38 14Q50 6 62 14C74 22 72 48 50 50Z' fill='%23c21f3a' stroke='%236a0f1e' stroke-width='3'/%3E%3Cpath d='M40 26q10-8 20 0q-2 12-10 14q-8-2-10-14z' fill='%23e0405a' stroke='%236a0f1e' stroke-width='2'/%3E%3C/svg%3E")}
+/* 卡片：領子下方留出空間；開啟鈕左邊是蝴蝶結。滑過時右上角的代表物旋轉進場（水手月亮新月＋愛心、水星冰晶、火星符咒、木星閃電＋玫瑰、金星愛心鎖鏈、
+   小小兔愛心＋鈴鐺、天王星風、海王星手鏡、冥王星鑰匙權杖、土星鐮刀、燕尾服蒙面俠紅玫瑰），旁邊一顆星星閃爍 */
+[data-theme="sailor"] .card{padding-top:28px}
+[data-theme="sailor"] .btn.go{padding-left:34px}
+[data-theme="sailor"] .pbtn[aria-pressed="true"]{background:var(--sma);color:var(--smgo);border-color:var(--sma)}
+:root[data-theme="sailor"] .card::before{display:block;content:"";position:absolute;inset:auto;top:30px;right:10px;width:50px;height:50px;z-index:1;pointer-events:none;border-radius:0;
+  background:var(--smicon) center/contain no-repeat;opacity:0;animation:none;-webkit-mask:none;mask:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.18))}
+@keyframes smin{0%{opacity:0;transform:rotate(-140deg) scale(.2)}70%{opacity:1;transform:rotate(10deg) scale(1.12)}100%{opacity:1;transform:rotate(0) scale(1)}}
+:root[data-theme="sailor"] .card:hover::before{animation:smin .55s cubic-bezier(.2,1.3,.4,1) forwards}
+:root[data-theme="sailor"] .card::after{display:block;content:"✦";position:absolute;inset:auto;top:28px;right:60px;width:auto;height:auto;z-index:1;pointer-events:none;border-radius:0;background:none;
+  font:700 16px/1 "Segoe UI Symbol",sans-serif;color:var(--smc);text-shadow:0 0 4px #fff,0 0 10px var(--smc),0 0 1px var(--smink);opacity:0;animation:none}
+@keyframes smtw{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+:root[data-theme="sailor"] .card:hover::after{animation:smtw .9s ease-in-out .35s infinite}
+
+/* ── 寶可夢風：卡片做成精靈球（上方角色色帶、中間黑線、右上角圓鈕）、淡草地格紋、版號做成屬性標籤、卡片號碼做成圖鑑編號「No.」
+   （只取作品的感覺，不畫角色、不放官方圖或標誌；代表物只畫簡單的形）──
+   --pka 主色、--pkb 淡色、--pkc 特效點綴色、--pkgo 開啟鈕字色、--pkicon 卡片滑過時的代表物、--pktxt 卡片滑過時的小字 */
+:root[data-theme="poke"]{--pkink:#2f2a20;--pksub:#5f5a48;--pkline:#2b2b2b;
+  --b:var(--pka);--f-font:"Microsoft JhengHei",sans-serif;--f-acc:color-mix(in srgb,var(--pka) 70%,#000);--f-ink:var(--pkink);--f-sub:var(--pksub);--f-title:var(--pkink);--f-ls:.12em;
+  --f-title-shadow:3px 3px 0 var(--pkb);
+  --f-body-bg:radial-gradient(ellipse 60% 40% at 50% 0%,color-mix(in srgb,var(--pkb) 80%,transparent),transparent 70%) fixed,
+    conic-gradient(#eef7e4 0 25%,#e5f1d8 0 50%,#eef7e4 0 75%,#e5f1d8 0) 0 0/56px 56px;
+  --f-logo-bg:radial-gradient(circle,#fff 0 8px,var(--pkline) 8.5px 12px,transparent 12.5px),linear-gradient(180deg,var(--pka) 0 45%,var(--pkline) 45% 55%,#fff 55%);
+  --f-logo-color:transparent;--f-logo-radius:50%;--f-logo-shadow:inset 0 0 0 3px var(--pkline),3px 4px 0 rgba(0,0,0,.15);
+  --f-chip-bg:#fff;--f-line:rgba(43,43,43,.35);--f-radius:18px;--f-radius-s:999px;
+  --f-card-bg:linear-gradient(180deg,var(--pka) 0 12px,var(--pkline) 12px 15px,transparent 15px),#fff;--f-card-border:2.5px solid var(--pkline);
+  --f-card-shadow:3px 4px 0 rgba(43,43,43,.14);--f-card-shadow-h:4px 6px 0 color-mix(in srgb,var(--pka) 80%,#000);
+  --f-num:color-mix(in srgb,var(--pka) 55%,#8a8370);--f-v-bg:var(--pka);--f-v-color:var(--pkgo);--f-v-border:2px solid var(--pkline);--f-go-bg:var(--pka);--f-go-color:var(--pkgo)}
+/* 配色：皮卡丘、妙蛙種子、小火龍、傑尼龜、胖丁、耿鬼、卡比獸、喵喵、伊布、可達鴨、超夢 */
+:root[data-theme="poke"]{--pka:#f5c518;--pkb:#fff3c4;--pkc:#ffe14a;--pkgo:#3a2e10;--pktxt:"皮卡！";--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M30 96L44 72L34 66L60 44L50 36L90 6L72 36L82 42L54 66L62 72L40 96Z' fill='%23f5c518' stroke='%232b2b2b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M30 96L44 72L52 78L40 96Z' fill='%238a5a2a' stroke='%232b2b2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="bulba"]{--pka:#4fa87a;--pkb:#d9f0e3;--pkc:#8fd16a;--pkgo:#fff;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M8 92C20 50 70 70 60 36S78 8 88 14' fill='none' stroke='%231f5a3a' stroke-width='11' stroke-linecap='round'/%3E%3Cpath d='M8 92C20 50 70 70 60 36S78 8 88 14' fill='none' stroke='%235fbf6a' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M86 14q14-10 10 8q-6 6-10-8z' fill='%235fbf6a' stroke='%231f5a3a' stroke-width='3'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="char"]{--pka:#f08030;--pkb:#ffe2cc;--pkc:#ffc23a;--pkgo:#fff;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 96C22 96 18 70 30 52C36 62 40 60 40 52C40 36 52 26 52 6C66 22 82 42 80 64C78 84 66 96 50 96Z' fill='%23f08030' stroke='%232b2b2b' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M50 90C38 90 34 78 40 68C44 74 48 70 48 64C48 56 54 50 56 42C64 54 70 66 66 78C64 86 58 90 50 90Z' fill='%23ffd84a'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="squirt"]{--pka:#3f8fd6;--pkb:#dbeeff;--pkc:#8fd0ff;--pkgo:#fff;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%238fd0ff' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M8 92Q30 40 70 20'/%3E%3Cpath d='M8 92Q46 56 88 46'/%3E%3C/g%3E%3Cg fill='%233f8fd6' stroke='%232b2b2b' stroke-width='3'%3E%3Cpath d='M72 8q10 14 0 18q-10-4 0-18z'/%3E%3Cpath d='M88 34q10 14 0 18q-10-4 0-18z'/%3E%3Cpath d='M56 30q8 11 0 14q-8-3 0-14z'/%3E%3C/g%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="jiggly"]{--pka:#f59ac0;--pkb:#ffe3ef;--pkc:#ff6fae;--pkgo:#4a1f35;--pktxt:"♪";--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M40 56L14 90' stroke='%232b2b2b' stroke-width='12' stroke-linecap='round'/%3E%3Cpath d='M40 56L14 90' stroke='%23ff6fae' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='54' cy='38' r='22' fill='%23e8e8ee' stroke='%232b2b2b' stroke-width='3.5'/%3E%3Cpath d='M38 30h32M36 40h36M38 50h32M46 18v40M58 18v40' stroke='%23a0a0b0' stroke-width='2'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="gengar"]{--pka:#6a4a9a;--pkb:#e6ddf3;--pkc:#b07ae0;--pkgo:#fff;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 70C6 40 24 14 50 14S94 40 90 70L80 62L72 74L62 64L50 76L38 64L28 74L20 62Z' fill='%235a3a8a' stroke='%232b2b2b' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M30 34l12 8l-14 2zM70 34l-12 8l14 2z' fill='%23ff4a4a'/%3E%3Cpath d='M26 50Q50 70 74 50L68 58L62 52L56 60L50 53L44 60L38 52L32 58Z' fill='%23fff' stroke='%232a1a40' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="snorlax"]{--pka:#2f6670;--pkb:#e7efe9;--pkc:#f2e3c2;--pkgo:#fff;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%232f6670' stroke='%23fff' stroke-width='3' paint-order='stroke' font-family='Arial Black,Arial,sans-serif' font-weight='900'%3E%3Ctext x='8' y='92' font-size='46'%3EZ%3C/text%3E%3Ctext x='46' y='58' font-size='34'%3EZ%3C/text%3E%3Ctext x='74' y='30' font-size='24'%3Ez%3C/text%3E%3C/g%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="meowth"]{--pka:#e8cf8a;--pkb:#fbf2d8;--pkc:#f0c040;--pkgo:#4a3a10;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40' fill='%23f3c94a' stroke='%238a6410' stroke-width='4'/%3E%3Ccircle cx='50' cy='50' r='28' fill='none' stroke='%23c9961e' stroke-width='3'/%3E%3Crect x='42' y='40' width='16' height='20' rx='2' fill='none' stroke='%238a6410' stroke-width='3.5'/%3E%3Cpath d='M30 26q6-6 12-2' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="eevee"]{--pka:#a8703f;--pkb:#f3e4d2;--pkc:#f2deb4;--pkgo:#fff;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M20 92C4 70 14 40 34 30C30 22 36 14 44 18C46 8 58 6 62 14C70 8 82 14 78 24C92 28 94 44 82 50C88 60 80 70 70 66C66 80 46 96 20 92Z' fill='%23a8703f' stroke='%232b2b2b' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M44 40C48 30 58 26 66 30C76 28 82 36 78 44C84 52 74 60 66 56C60 62 48 60 46 52C38 50 38 42 44 40Z' fill='%23f2deb4' stroke='%232b2b2b' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="psyduck"]{--pka:#f2c94c;--pkb:#fff4cc;--pkc:#5a8fd6;--pkgo:#3a2e10;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='84' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-size='86' fill='%23f2c94c' stroke='%232b2b2b' stroke-width='4' paint-order='stroke'%3E%3F%3C/text%3E%3C/svg%3E")}
+:root[data-theme="poke"][data-sub="mewtwo"]{--pka:#a58ad0;--pkb:#eee6f8;--pkc:#c39bff;--pkgo:#2f1f4a;--pktxt:none;--pkicon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%238a5ad6'%3E%3Ccircle cx='50' cy='50' r='44' stroke-width='2' opacity='.45'/%3E%3Ccircle cx='50' cy='50' r='32' stroke-width='3' opacity='.7'/%3E%3Ccircle cx='50' cy='50' r='20' stroke-width='4'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='9' fill='%23e6d6ff' stroke='%238a5ad6' stroke-width='3'/%3E%3C/svg%3E")}
+/* 卡片：精靈球圓鈕在色帶與黑線交界；滑過時圓鈕亮起、卡片像精靈球一樣左右晃兩下，右上角出現代表物（皮卡丘閃電尾巴＋「皮卡！」＋紅臉頰、妙蛙種子藤鞭、
+   小火龍火焰、傑尼龜噴水、胖丁麥克風＋音符、耿鬼咧嘴笑、卡比獸 Zzz、喵喵金幣、伊布尾巴、可達鴨問號、超夢念力波紋） */
+[data-theme="poke"] .card{padding-top:26px}
+[data-theme="poke"] .btn.go{box-shadow:inset 0 0 0 2px var(--pkline)}
+[data-theme="poke"] .v{font-weight:800}
+[data-theme="poke"] .num::before{content:"No.";font-size:14px;margin-right:2px}
+[data-theme="poke"] .pbtn[aria-pressed="true"]{background:var(--pka);color:var(--pkgo);border-color:var(--pkline)}
+:root[data-theme="poke"] .corner.tl{display:block;top:4px;left:auto;right:22px;width:20px;height:20px;border:3px solid var(--pkline);border-radius:50%;opacity:1;
+  background:radial-gradient(circle,#fff 0 3px,#d8d8d8 3.5px 4.5px,#fff 5px);transition:box-shadow .25s,background .25s}
+:root[data-theme="poke"] .card:hover .corner.tl{width:20px;height:20px;background:radial-gradient(circle,#fff 0 3px,var(--pka) 4px,#fff 7px);box-shadow:0 0 0 3px color-mix(in srgb,var(--pka) 45%,transparent),0 0 12px var(--pka)}
+@keyframes pkshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-1.4deg)}40%{transform:rotate(1.2deg)}60%{transform:rotate(-.8deg)}80%{transform:rotate(.5deg)}}
+[data-theme="poke"] .card{transform-origin:50% 100%}
+[data-theme="poke"] .card:hover{animation:rise .6s cubic-bezier(.2,.8,.2,1) both,pkshake .6s ease-in-out}
+:root[data-theme="poke"] .card::before{display:block;content:"";position:absolute;inset:auto;top:32px;right:10px;width:50px;height:50px;z-index:1;pointer-events:none;border-radius:0;
+  background:var(--pkicon) center/contain no-repeat;opacity:0;animation:none;-webkit-mask:none;mask:none}
+@keyframes pkpop{0%{opacity:0;transform:translateY(10px) scale(.3)}60%{opacity:1;transform:translateY(-4px) scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes pkswing{0%{opacity:0;transform:rotate(-70deg);transform-origin:0 100%}60%{opacity:1;transform:rotate(12deg)}100%{opacity:1;transform:rotate(0)}}
+@keyframes pksway{0%,100%{transform:rotate(-6deg) scale(1)}50%{transform:rotate(6deg) scale(1.06)}}
+@keyframes pkflip{0%{opacity:0;transform:scaleX(0)}30%{opacity:1}100%{opacity:1;transform:scaleX(1)}}
+@keyframes pkfloat{0%{opacity:0;transform:translate(-10px,14px) scale(.6)}100%{opacity:1;transform:none}}
+@keyframes pkpulse{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.1);opacity:1}}
+:root[data-theme="poke"] .card:hover::before{animation:pkpop .45s cubic-bezier(.2,1.3,.4,1) forwards}
+:root[data-theme="poke"][data-sub="bulba"] .card:hover::before{transform-origin:0 100%;animation:pkswing .55s cubic-bezier(.2,1.3,.4,1) forwards}
+:root[data-theme="poke"][data-sub="char"] .card:hover::before{opacity:1;transform-origin:50% 100%;animation:pksway .7s ease-in-out infinite}
+:root[data-theme="poke"][data-sub="meowth"] .card:hover::before{animation:pkflip .5s ease-out forwards}
+:root[data-theme="poke"][data-sub="snorlax"] .card:hover::before{animation:pkfloat 1s ease-out forwards}
+:root[data-theme="poke"][data-sub="mewtwo"] .card:hover::before{opacity:1;animation:pkpulse 1.1s ease-in-out infinite}
+:root[data-theme="poke"] .card::after{display:block;content:var(--pktxt);position:absolute;inset:auto;top:60px;right:68px;width:auto;height:auto;z-index:1;pointer-events:none;border-radius:0;background:none;
+  font:900 18px/1 "Segoe UI Symbol","Microsoft JhengHei",sans-serif;color:var(--pkline);text-shadow:2px 2px 0 var(--pka);opacity:0;animation:none}
+:root[data-theme="poke"][data-sub="jiggly"] .card::after{font-size:24px;color:var(--pkc);text-shadow:1px 1px 0 var(--pkline)}
+@keyframes pkyell{0%{transform:rotate(-8deg) scale(.3);opacity:0}60%{transform:rotate(-8deg) scale(1.15);opacity:1}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+:root[data-theme="poke"] .card:hover::after{animation:pkyell .35s cubic-bezier(.2,1.4,.4,1) .15s forwards}
+/* 皮卡丘：號碼旁的紅臉頰，滑過時鼓起來 */
+:root[data-theme="poke"]:not([data-sub]) .corner.br{display:block;top:auto;bottom:22px;left:96px;right:auto;width:16px;height:16px;border:2px solid var(--pkline);border-radius:50%;background:#ff5a4a;opacity:0;transform:scale(.4);transition:opacity .2s,transform .25s cubic-bezier(.2,1.4,.4,1)}
+:root[data-theme="poke"]:not([data-sub]) .card:hover .corner.br{opacity:1;transform:scale(1);width:16px;height:16px}
+
 /* ── 福音戰士風：深色面板、六角形網格、黑橙警戒條紋（只取視覺語言，不放任何標誌或名稱） ── */
 :root[data-theme="eva"]{--ev1:#6a3fa0;--ev2:#7bd84b;--ev3:#ff8a00;--evbg:#0d0814;--evpanel:#160d22;--evink:#efe6ff;--evsub:#b7a6d6;--evhexc:255,255,255;
   --b:var(--ev2);--f-font:"Microsoft JhengHei",sans-serif;--f-acc:var(--ev3);--f-ink:var(--evink);--f-sub:var(--evsub);--f-title:var(--evink);--f-ls:.06em;
@@ -943,7 +1046,11 @@ var GROUPS = [
   {id:'chiikawa', name:'吉伊卡哇', flat:1, dot:'radial-gradient(circle at 30% 65%,#ff9a9e 0 22%,transparent 24%),radial-gradient(circle at 70% 65%,#ff9a9e 0 22%,transparent 24%),#fff', subs:[
     ['', '吉伊卡哇', 'radial-gradient(circle at 30% 65%,#ff9a9e 0 22%,transparent 24%),radial-gradient(circle at 70% 65%,#ff9a9e 0 22%,transparent 24%),#fff'],
     ['hachi', '小八', 'linear-gradient(135deg,#6d97bd 50%,#fff 50%)'], ['usagi', '烏薩奇', '#f5c451'], ['momonga', '飛鼠', 'linear-gradient(135deg,#fff 50%,#a593e0 50%)'], ['kuri', '栗子饅頭', '#b77b47'],
-    ['rakko', '獺', 'linear-gradient(135deg,#6f93b3 55%,#f0c040 55%)'], ['shisa', '獅薩', '#ee8445'], ['yoroi', '鎧甲人', 'linear-gradient(135deg,#c9d0d8,#7d8796)']]}
+    ['rakko', '獺', 'linear-gradient(135deg,#6f93b3 55%,#f0c040 55%)'], ['shisa', '獅薩', '#ee8445'], ['yoroi', '鎧甲人', 'linear-gradient(135deg,#c9d0d8,#7d8796)']]},
+  {id:'sailor', name:'美少女戰士', flat:1, dot:'radial-gradient(circle at 60% 40%,#f6c445 0 22%,transparent 26%),linear-gradient(135deg,#2a3f8f 50%,#e8457a 50%)', subs:[
+    ['', '水手月亮', 'linear-gradient(135deg,#2a3f8f 50%,#e8457a 50%)'], ['mercury', '水手水星', 'linear-gradient(135deg,#1f5f9e 50%,#2b8fcc 50%)'], ['mars', '水手火星', 'linear-gradient(135deg,#9e1f30 50%,#d02a3c 50%)'], ['jupiter', '水手木星', 'linear-gradient(135deg,#1f6f3a 50%,#2f9e4f 50%)'], ['venus', '水手金星', 'linear-gradient(135deg,#2a4fa8 50%,#e8780f 50%)'], ['chibi', '小小兔', 'linear-gradient(135deg,#e04f95 50%,#ff5fa2 50%)'], ['uranus', '水手天王星', 'linear-gradient(135deg,#1f2c6b 50%,#2c3e8f 50%)'], ['neptune', '水手海王星', 'linear-gradient(135deg,#136b63 50%,#1f8f85 50%)'], ['pluto', '水手冥王星', 'linear-gradient(135deg,#2a1a22 50%,#7a1f3a 50%)'], ['saturn', '水手土星', 'linear-gradient(135deg,#4a2470 50%,#6a3a9a 50%)'], ['tux', '燕尾服蒙面俠', 'linear-gradient(135deg,#1a1a22 50%,#c21f3a 50%)']]},
+  {id:'poke', name:'寶可夢', flat:1, dot:'linear-gradient(180deg,#e3350d 0 44%,#2b2b2b 44% 56%,#fff 56%)', subs:[
+    ['', '皮卡丘', 'linear-gradient(180deg,#f5c518 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['bulba', '妙蛙種子', 'linear-gradient(180deg,#4fa87a 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['char', '小火龍', 'linear-gradient(180deg,#f08030 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['squirt', '傑尼龜', 'linear-gradient(180deg,#3f8fd6 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['jiggly', '胖丁', 'linear-gradient(180deg,#f59ac0 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['gengar', '耿鬼', 'linear-gradient(180deg,#6a4a9a 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['snorlax', '卡比獸', 'linear-gradient(180deg,#2f6670 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['meowth', '喵喵', 'linear-gradient(180deg,#e8cf8a 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['eevee', '伊布', 'linear-gradient(180deg,#a8703f 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['psyduck', '可達鴨', 'linear-gradient(180deg,#f2c94c 0 44%,#2b2b2b 44% 56%,#fff 56%)'], ['mewtwo', '超夢', 'linear-gradient(180deg,#a58ad0 0 44%,#2b2b2b 44% 56%,#fff 56%)']]}
 ];
 (function(){
   var root = document.documentElement, grpRow = document.getElementById('grpRow'), subRow = document.getElementById('subRow');
@@ -1064,6 +1171,65 @@ var GROUPS = [
   // 從 CSS 變數讀特效用色（例：--rib: 168,68,42|47,123,120），換配色時特效顏色跟著換
   function pal(v,d){ return (getComputedStyle(document.documentElement).getPropertyValue(v).trim()||d).split('|').map(function(s){ return s.trim(); }); }
   function clipCard(el,r){ var b=el.getBoundingClientRect(); fx.beginPath(); if(fx.roundRect) fx.roundRect(b.left,b.top,b.width,b.height,r); else fx.rect(b.left,b.top,b.width,b.height); fx.clip(); return b; }
+  // 美少女戰士、寶可夢：滑鼠走過的地方冒出各角色的代表物（只畫簡單的形、不畫角色）；配色→特效種類
+  var SMK={'':'sparkle',mercury:'bubble',mars:'ember',jupiter:'bolt',venus:'heart',chibi:'heart',uranus:'wind',neptune:'ripple',pluto:'clock',saturn:'glow',tux:'petal'};
+  var PKK={'':'spark',bulba:'leaf',char:'ember',squirt:'bubble',jiggly:'note',gengar:'fog',snorlax:'zzz',meowth:'coin',eevee:'multi',psyduck:'quest',mewtwo:'ring'};
+  var EEV=['#4a9fe0','#f08030','#f5c518','#e070c0','#4a4a5a','#5fbf6a','#8fd8f0','#ff9ac8']; // 伊布：各種進化的顏色
+  function pmove(x,y){ if(!far(x,y,24)) return; var z=[]; for(var k=0;k<6;k++) z.push((Math.random()-.5)*1.4);
+    Q.push({x:x+scrollX,y:y+scrollY,life:1,s:8+Math.random()*6,rot:Math.random()*6,ph:Math.random()*6,k:Math.random()<.5,z:z,c:EEV[Math.floor(Math.random()*EEV.length)]}); cap(50); }
+  function hpath(s){ fx.beginPath(); fx.moveTo(0,s*.75); fx.bezierCurveTo(-s*1.25,-s*.1,-s*.6,-s*1.05,0,-s*.4); fx.bezierCurveTo(s*.6,-s*1.05,s*1.25,-s*.1,0,s*.75); fx.closePath(); }
+  function ptxt(t,s,f,st){ fx.font='900 '+Math.round(s)+'px "Segoe UI Symbol","Arial Black","Microsoft JhengHei",sans-serif'; fx.textAlign='center'; fx.textBaseline='middle';
+    fx.lineWidth=3; fx.strokeStyle=st; fx.strokeText(t,0,0); fx.fillStyle=f; fx.fillText(t,0,0); }
+  function glow(r,c,a){ var g=fx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,'rgba(255,255,255,'+a+')'); g.addColorStop(.3,hex(c,a*.8)); g.addColorStop(1,hex(c,0)); fx.fillStyle=g; fx.beginPath(); fx.arc(0,0,r,0,7); fx.fill(); }
+  function pdraw(map,va,vc){ var cs=getComputedStyle(document.documentElement), A=cs.getPropertyValue(va).trim(), C=cs.getPropertyValue(vc).trim(),
+      kind=map[document.documentElement.getAttribute('data-sub')||'']||'sparkle', now=performance.now();
+    for(var i=Q.length-1;i>=0;i--){ var p=Q[i], s=p.s, slow=kind==='ripple'||kind==='ring'||kind==='clock'||kind==='fog';
+      p.life-=slow?.01:.012; if(p.life<=0){ Q.splice(i,1); continue; }
+      var tw=.6+.4*Math.sin(p.ph+now/160), sw=Math.sin(p.ph+now/400), t=1-p.life, k, r, g;
+      if(/^(bubble|ember|heart|note|zzz|quest)$/.test(kind)){ p.y-=.55; p.x+=sw*.35; }
+      else if(kind==='glow'||kind==='multi'||kind==='fog'){ p.y-=.25; }
+      else if(kind==='petal'||kind==='leaf'){ p.y+=.6; p.x+=sw*.6; }
+      else if(kind==='wind'){ p.x+=1.4; }
+      fx.save(); fx.translate(p.x-scrollX,p.y-scrollY); fx.globalAlpha=Math.min(1,p.life*1.6); fx.lineCap='round'; fx.lineJoin='round';
+      if(kind==='sparkle'){ fx.rotate(p.rot*.2); fx.fillStyle=p.k?C:A; fx.shadowColor=fx.fillStyle; fx.shadowBlur=10*tw; fx.beginPath();
+        for(k=0;k<8;k++){ r=k%2?s*.2:s*(.6+.5*tw); var an=k*Math.PI/4; fx[k?'lineTo':'moveTo'](Math.cos(an)*r,Math.sin(an)*r); } fx.closePath(); fx.fill();
+        fx.shadowBlur=0; fx.fillStyle='#fff'; fx.beginPath(); fx.arc(0,0,s*.14,0,7); fx.fill(); }
+      else if(kind==='bubble'){ r=s*.6; fx.fillStyle='rgba(255,255,255,.4)'; fx.strokeStyle=A; fx.lineWidth=1.6; fx.beginPath(); fx.arc(0,0,r,0,7); fx.fill(); fx.stroke();
+        fx.fillStyle='#fff'; fx.beginPath(); fx.arc(-r*.35,-r*.35,r*.2,0,7); fx.fill(); }
+      else if(kind==='ember'){ r=s*(.5+p.life*.5); g=fx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,'rgba(255,246,200,'+p.life+')'); g.addColorStop(.35,hex(C,.9)); g.addColorStop(.7,hex(A,.5)); g.addColorStop(1,hex(A,0));
+        fx.fillStyle=g; fx.beginPath(); fx.arc(0,0,r,0,7); fx.fill(); }
+      else if(kind==='bolt'){ fx.rotate(p.rot*.3); if(Math.floor(now/70+p.ph*3)%4===0) fx.globalAlpha*=.35; var B=[[.15,-1],[-.5,.1],[-.05,.1],[-.2,1],[.5,-.2],[.05,-.2]];
+        fx.beginPath(); B.forEach(function(q,j){ fx[j?'lineTo':'moveTo'](q[0]*s*1.2,q[1]*s*1.2); }); fx.closePath();
+        fx.fillStyle='#fff7a8'; fx.shadowColor=A; fx.shadowBlur=12; fx.fill(); fx.shadowBlur=0; fx.strokeStyle=A; fx.lineWidth=1.6; fx.stroke(); }
+      else if(kind==='heart'){ fx.rotate(sw*.25); hpath(s*.8); fx.fillStyle=p.k?A:C; fx.fill(); fx.strokeStyle='#fff'; fx.lineWidth=1.5; fx.stroke(); }
+      else if(kind==='wind'){ fx.strokeStyle=A; fx.lineWidth=2; fx.globalAlpha*=.8; fx.beginPath(); fx.moveTo(-s*2.4,0); fx.quadraticCurveTo(-s*.6,-s*.5,s*.8,-s*.1);
+        fx.arc(s*.8,-s*.7,s*.6,Math.PI*.5,-Math.PI*.4,true); fx.moveTo(-s*1.6,s*.7); fx.lineTo(s*.4,s*.7); fx.stroke(); }
+      else if(kind==='ripple'||kind==='ring'){ r=s*(.5+t*4); fx.strokeStyle=kind==='ring'?C:A; fx.lineWidth=(kind==='ring'?2.6:2)*p.life+.4;
+        if(kind==='ring'){ fx.shadowColor=C; fx.shadowBlur=10; } fx.beginPath(); fx.arc(0,0,r,0,7); fx.stroke();
+        fx.strokeStyle=kind==='ring'?A:C; fx.lineWidth=1; fx.beginPath(); fx.arc(0,0,r*.6,0,7); fx.stroke(); }
+      else if(kind==='clock'){ r=s*1.1; fx.fillStyle='rgba(255,255,255,.75)'; fx.strokeStyle=A; fx.lineWidth=2; fx.beginPath(); fx.arc(0,0,r,0,7); fx.fill(); fx.stroke();
+        fx.lineWidth=1.5; fx.beginPath(); for(k=0;k<4;k++){ var a4=k*Math.PI/2; fx.moveTo(Math.cos(a4)*r*.75,Math.sin(a4)*r*.75); fx.lineTo(Math.cos(a4)*r*.92,Math.sin(a4)*r*.92); } fx.stroke();
+        fx.save(); fx.rotate(now/350+p.ph); fx.lineWidth=1.4; fx.beginPath(); fx.moveTo(0,0); fx.lineTo(0,-r*.78); fx.stroke(); fx.restore();
+        fx.save(); fx.rotate(now/2500+p.ph); fx.lineWidth=2.4; fx.beginPath(); fx.moveTo(0,0); fx.lineTo(0,-r*.5); fx.stroke(); fx.restore();
+        fx.fillStyle=C; fx.beginPath(); fx.arc(0,0,2.2,0,7); fx.fill(); }
+      else if(kind==='glow'){ glow(s*1.3,A,.75); }
+      else if(kind==='multi'){ glow(s*1.1,p.c,.85); }
+      else if(kind==='petal'){ fx.rotate(p.rot*3+now/700); g=fx.createRadialGradient(0,-s*.3,0,0,0,s); g.addColorStop(0,'#ffd0dc'); g.addColorStop(1,A); fx.fillStyle=g;
+        fx.beginPath(); fx.moveTo(0,s*.7); fx.bezierCurveTo(s*.9,s*.1,s*.5,-s*.8,0,-s*.4); fx.bezierCurveTo(-s*.5,-s*.8,-s*.9,s*.1,0,s*.7); fx.fill(); }
+      else if(kind==='spark'){ fx.rotate(p.rot); if(Math.floor(now/60+p.ph*3)%3===0) fx.globalAlpha*=.3; fx.beginPath();
+        p.z.forEach(function(zy,j){ fx[j?'lineTo':'moveTo']((j/5-.5)*s*3,zy*s*.7); }); fx.strokeStyle=A; fx.lineWidth=3.2; fx.shadowColor=C; fx.shadowBlur=10; fx.stroke();
+        fx.shadowBlur=0; fx.strokeStyle='#fff'; fx.lineWidth=1.1; fx.stroke(); }
+      else if(kind==='leaf'){ fx.rotate(p.rot+now/700); fx.beginPath(); fx.moveTo(0,-s); fx.quadraticCurveTo(s*.75,0,0,s); fx.quadraticCurveTo(-s*.75,0,0,-s);
+        fx.fillStyle=p.k?A:C; fx.fill(); fx.strokeStyle='rgba(255,255,255,.75)'; fx.lineWidth=1; fx.beginPath(); fx.moveTo(0,-s*.8); fx.lineTo(0,s*.9); fx.stroke(); }
+      else if(kind==='note'){ fx.rotate(sw*.3); ptxt(p.k?'♪':'♫',s*2.1,C,'#fff'); }
+      else if(kind==='fog'){ r=s*(1.6+t*1.6); g=fx.createRadialGradient(0,0,0,0,0,r); g.addColorStop(0,hex(A,.5)); g.addColorStop(.6,hex(C,.22)); g.addColorStop(1,hex(C,0));
+        fx.fillStyle=g; fx.beginPath(); fx.arc(0,0,r,0,7); fx.fill();
+        if(p.k){ fx.strokeStyle='rgba(255,255,255,.85)'; fx.lineWidth=1.6; fx.beginPath(); for(k=0;k<=6;k++){ var gx=(k/6-.5)*s*1.6; fx[k?'lineTo':'moveTo'](gx,s*.15+(k%2?s*.25:0)+Math.abs(k-3)*-s*.07); } fx.stroke(); } }
+      else if(kind==='zzz'){ fx.rotate(-.2); ptxt(p.k?'Z':'z',s*(1.4+t*.9),A,'#fff'); }
+      else if(kind==='coin'){ fx.scale(Math.cos(now/220+p.ph),1); r=s*.75; fx.fillStyle='#f3c94a'; fx.strokeStyle='#9a7418'; fx.lineWidth=2;
+        fx.beginPath(); fx.arc(0,0,r,0,7); fx.fill(); fx.stroke(); fx.lineWidth=1.2; fx.beginPath(); fx.arc(0,0,r*.6,0,7); fx.stroke(); }
+      else if(kind==='quest'){ fx.rotate(sw*.3); ptxt('?',s*2.1,A,'#3a2e10'); }
+      fx.restore(); } }
   var FX={
     // 青花：走過的地方鈷藍暈開，邊緣有發色斑點（疊在卡片上、用相乘混色，像釉下彩）
     qinghua:{move:function(x,y){ if(!far(x,y,16)) return; Q.push({x:x+scrollX,y:y+scrollY,r:3,R:20+Math.random()*24,a:.5,dots:[0,1,2,3,4,5,6,7,8,9].map(function(){ return [Math.random()*6.28,.7+Math.random()*.5,1+Math.random()*1.6]; })}); cap(140); },
@@ -1245,6 +1411,10 @@ var GROUPS = [
         fx.fillStyle=g; fx.beginPath(); fx.moveTo(x-p.w/2,y); fx.quadraticCurveTo(x-p.w/2+sx,y+p.len/2,x-p.w*.35+sx,y+p.len); fx.arc(x+sx,y+p.len,p.w*.45,Math.PI,0,false);
         fx.quadraticCurveTo(x+p.w/2+sx,y+p.len/2,x+p.w/2,y); fx.closePath(); fx.fill(); fx.restore(); } }},
     // 吉伊卡哇：滑鼠走過的地方冒出小東西（各配色不同，只畫簡單的形、不畫角色）：吉伊卡哇淚滴與腮紅、小八音符、烏薩奇「呀哈！」與旋轉的討伐棒、飛鼠小星星、栗子饅頭氣泡、獺小劍、獅薩拉麵熱氣、鎧甲人金屬閃光
+    // 美少女戰士：水手月亮星光、水星泡泡、火星火花、木星電光、金星與小小兔愛心、天王星風、海王星漣漪、冥王星時鐘、土星紫色光點、燕尾服蒙面俠玫瑰花瓣
+    sailor:{move:function(x,y){ pmove(x,y); }, draw:function(){ pdraw(SMK,'--sma','--smc'); }},
+    // 寶可夢：皮卡丘電火花、妙蛙種子葉片、小火龍火星、傑尼龜泡泡、胖丁音符、耿鬼紫霧（偶爾咧嘴）、卡比獸 Zzz、喵喵金幣、伊布各色進化光點、可達鴨問號、超夢念力光環
+    poke:{move:function(x,y){ pmove(x,y); }, draw:function(){ pdraw(PKK,'--pka','--pkc'); }},
     chiikawa:{move:function(x,y){ if(!far(x,y,28)) return; Q.push({x:x+scrollX,y:y+scrollY,life:1,s:8+Math.random()*6,rot:(Math.random()-.5)*.6,ph:Math.random()*6,vx:(Math.random()-.5)*.4,k:Math.random()<.5}); cap(40); },
       draw:function(){ var cs=getComputedStyle(document.documentElement), A=cs.getPropertyValue('--cka').trim()||'#f19bb0', K=cs.getPropertyValue('--ckink').trim()||'#5a4048',
           sub=document.documentElement.getAttribute('data-sub')||'', now=performance.now();
