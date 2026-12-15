@@ -22,7 +22,7 @@ AI 助理維護說明書（工作原則、必守規則、現行設計、名詞�
    收工蓋章（只更新 time，台灣時區；ver 只要改這一行）：
    sed -i -E "s/(const APP_BUILD = \{ ver: '[^']*', time: ')[^']*'/\1$(TZ=Asia\/Taipei date '+%Y-%m-%d %H:%M')'/" 檔案.html
    time 若留空或仍是 __BUILD_TIME__，徽章退而顯示檔案的最後修改時間（document.lastModified）。 */
-const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
+const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
 (function () {
   function fmtTw(d) {
     try {
@@ -40,6 +40,8 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
   });
 })();
 </script>
+    <script>window.__warSheetJs = 'https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js';   /* 訪頻追追追：按「📤 匯出」才載入 */
+    </script>
 <!-- v609：Chart.js 4.4.1（MIT），內嵌、不連網；全站只有這一份。「🛒 全聯18天」各子頁的圖在用（C18 模組的 mkChart） -->
 <script>/*!
  * Chart.js v4.4.1
@@ -553,8 +555,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         .mv-seg { display: inline-flex; border: 1px solid var(--border-color); border-radius: 0.5rem; overflow: hidden; background: var(--card-bg); }
         .mv-seg button { border: 0; background: transparent; color: var(--text-main); font-size: 0.85rem; font-weight: 700; padding: 0.4rem 0.8rem; cursor: pointer; white-space: nowrap; }
         .mv-seg button + button { border-left: 1px solid var(--border-color); }
-        .mv-seg button.on { background: var(--accent-grad); color: #fff; }
-        .card-wrapper { flex: 1; overflow: auto; min-height: 0; }
+        .mv-seg button.on { background: var(--accent-grad); color: #fff; }        .card-wrapper { flex: 1; overflow: auto; min-height: 0; }
         .card-wrapper.hidden, .table-wrapper.mv-hidden { display: none; }
         .uc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); gap: 0.75rem; padding: 0.15rem 0.15rem 0.75rem; align-items: start; }
         .uc { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 0.8rem; padding: 0.75rem 0.85rem 0.85rem; box-shadow: 0 1px 4px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 0.5rem; }
@@ -3851,10 +3852,175 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
 /* v500 分配列＋右側清單收合 */
 </style>
 <style id="war-only">
-.ch-group:not(.cg-exec),#btn-upd-check,#btn-upd-check-setup,[onclick^="svExportOpen("],[onclick^="svOpenExportDialog("]{display:none!important}
+.ch-group:not(.cg-exec),#btn-upd-check,#btn-upd-check-setup,[onclick^="svOpenExportDialog("]{display:none!important}
 </style>
 </head>
 <body>
+<!-- @@開頁就要看到：從這行到「@@開頁就要看到 結束」由產生程式搬到 <body> 最前面。
+     檔案 1.7 MB，放在最後的話手機要整個讀完才畫得出來，之前會先看到儀表板的匯入畫面，以為還沒選範圍就進去了（使用者 2026-12-15） -->
+<style id="cloud-css">
+#cloud{position:fixed;inset:0;z-index:8000;background:#eef2f7;display:flex;align-items:center;justify-content:center;padding:16px}
+#cloud.off{display:none}
+#cloud .box{background:#fff;color:#0f172a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:20px;width:100%;max-width:420px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+#cloud button,#cloud a{padding:12px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+#cloud button:disabled{opacity:.5;cursor:default}
+#cloud .sub{background:#fff;color:#1d4ed8}
+#cl-pick{display:flex;flex-direction:column;gap:10px}
+#cl-pick[hidden]{display:none}
+#cl-pick .hint{font-size:14px;color:#1e3a8a}
+#cl-pick label{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#0f172a}
+#cl-pick label span{flex:0 0 4em}
+/* 儀表板共用樣式把 select 高度鎖 26px，這裡要蓋掉，不然 iPhone 上字被切掉一半 */
+#cl-pick select{flex:1;min-width:0;height:auto!important;min-height:44px;line-height:1.3!important;padding:8px 10px!important;font-size:17px!important;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a}
+/* 表頭第二列「店數／已達…」的固定位置是照電腦版第一列高度寫死的（37.6px），手機上會蓋住第一筆資料：訪頻追追追表頭不上下固定 */
+.overview-panel thead th{top:auto!important}
+#cl-pick label[hidden]{display:none}
+#cl-msg{font-size:15px;white-space:pre-line;font-variant-numeric:tabular-nums}
+#cl-msg:empty{display:none}
+/* 資料時間：標題下一行小灰字；只有超過 24 小時沒更新、或讀不到更新時間才變紅 */
+#war-stamp{font-size:13px;color:#475569;padding:6px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;line-height:1.5}
+#war-stamp.bad{color:#b91c1c;font-weight:700;background:#fef2f2}
+#war-stamp a{color:#1d4ed8;text-decoration:underline;margin-left:8px;font-weight:700;white-space:nowrap}
+/* 💬 LINE：複製純文字（LINE 綠，實心才看得出是按鈕） */
+.war-line{margin-left:10px;padding:7px 14px;font-size:14px;font-weight:800;border:0;border-radius:18px;background:#06c755;color:#fff;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.war-line:hover{background:#05b34c}
+#war-sheet .war-line{flex:0 0 auto;margin:0;height:38px;padding:0 14px}
+#war-line-btn{display:none}   /* 桌機用右上角那顆 */
+@media(max-width:768px){
+  /* 手機：固定在右下角，卡片滑到哪都按得到；店家清單打開時清單自己有一顆，這顆收起來 */
+  #war-line-btn{display:inline-block;position:fixed;right:14px;bottom:18px;z-index:8500;margin:0;padding:12px 18px;font-size:16px;border-radius:26px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  body:has(#war-sheet) #war-line-btn{display:none}
+  #war-cards{padding-bottom:84px}   /* 滑到底時最後一張卡不被右下角按鈕蓋住 */
+}
+/* 選了處／所／人：只有一個處（合計＝處那行）、一個所（處那行＝所那行）……重複的那幾行不顯示 */
+.war-sc-b .ov-row-total,.war-sc-o .ov-row-total,.war-sc-s .ov-row-total,.war-sc-o .ov-row-branch,.war-sc-s .ov-row-branch,.war-sc-s .ov-row-office{display:none}
+.war-sc-b #ovb-b,.war-sc-o #ovb-b,.war-sc-s #ovb-b{display:none}
+.war-sc-b .ovb-r.l0,.war-sc-o .ovb-r.l0,.war-sc-s .ovb-r.l0,.war-sc-o .ovb-r.l1,.war-sc-s .ovb-r.l1,.war-sc-s .ovb-r.l2{display:none}
+/* 點數字：從下方滑出店家清單 */
+#war-sheet{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
+#war-sheet .ws-box{background:#fff;color:#0f172a;width:100%;max-width:640px;max-height:82vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
+#war-sheet .ws-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid #e2e8f0}
+#war-sheet .ws-h b{flex:1;font-size:16px;line-height:1.35}
+#war-sheet .ws-h small{display:block;font-size:13px;color:#64748b;font-weight:400}
+#war-sheet .ws-x{flex:0 0 44px;height:44px;border:0;border-radius:22px;background:#f1f5f9;font-size:20px;color:#334155;cursor:pointer}
+#war-sheet .ws-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 16px}
+#war-sheet .ws-g{position:sticky;top:0;background:#eef2ff;color:#1e3a8a;font-size:14px;font-weight:700;padding:6px 16px}
+#war-sheet .ws-r{padding:8px 16px;border-bottom:1px solid #f1f5f9}
+#war-sheet .ws-t{display:flex;align-items:baseline;gap:8px}
+#war-sheet .ws-n{font-size:15px;font-weight:700;flex:1;min-width:0}
+#war-sheet .ws-lv{flex:0 0 auto;font-size:13px;font-weight:700;color:#1e3a8a;background:#eef2ff;border-radius:6px;padding:1px 8px}
+#war-sheet .ws-m{font-size:13px;color:#64748b;margin-top:1px}
+#war-sheet .ws-d{font-size:13px;color:#475569;margin-top:2px;font-variant-numeric:tabular-nums}
+#war-sheet .ws-d .no{color:#b91c1c;font-weight:700}
+#war-sheet .ws-d .ok{color:#15803d}
+#war-sheet .ws-empty{padding:24px 16px;font-size:15px;color:#475569}
+#sv-import-done-badge{display:none!important}
+/* ---- 手機卡片（一個單位一張卡） ---- */
+/* 卡片排成 grid：手機直拿一欄、寬一點（橫拿／平板）自動兩欄以上；全處／全所那張、說明列、路徑列橫跨整列 */
+#war-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;padding:10px 10px 24px;color:#0f172a;align-items:start}
+#war-cards>:not(.wc),#war-cards>.wc.sum{grid-column:1/-1}
+#war-cards .wc-pills{display:flex;gap:6px}
+#war-cards .wc-pills button{flex:1 1 auto;min-width:0;padding:8px 4px;font-size:14px;font-weight:700;border:1px solid #cbd5e1;border-radius:18px;background:#fff;color:#334155;white-space:nowrap;cursor:pointer}
+#war-cards .wc-pills button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+#war-cards .wc-bar2{display:flex;align-items:center;gap:8px;font-size:14px;color:#334155;flex-wrap:wrap}
+#war-cards .wc-bar2 label{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
+#war-cards .wc-bar2 input{width:20px;height:20px}
+#war-cards .wc-crumb{font-size:15px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#war-cards .wc-crumb a{color:#1d4ed8;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
+#war-cards .wc-crumb span{color:#94a3b8}
+#war-cards .wc{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+#war-cards .wc.sum{border-color:#93c5fd;background:#f8fbff}
+#war-cards .wc-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#war-cards .wc-name{font-size:17px;font-weight:800;flex:1;min-width:0}
+#war-cards .wc-name[data-wdrill]{color:#1d4ed8;cursor:pointer}
+#war-cards .wc-n{font-size:14px;color:#475569;text-decoration:underline;cursor:pointer;white-space:nowrap;padding:4px 0}
+#war-cards .wc-lag{font-size:13px;font-weight:700;color:#fff;background:#dc2626;border-radius:10px;padding:2px 8px;white-space:nowrap}
+#war-cards .wc-l{display:grid;grid-template-columns:2.5em 2.3em 1fr auto;align-items:center;gap:6px;padding:4px 0;font-size:14px}
+#war-cards .wc-grp+.wc-grp{border-top:1px solid #f1f5f9}
+#war-cards .wc-chn{font-weight:800;color:#1e3a8a;white-space:nowrap;font-size:14px}
+#war-cards a.wc-chn{cursor:pointer;text-decoration:underline;text-decoration-color:#bfdbfe;text-underline-offset:3px}
+#war-cards .wc-lab{color:#334155;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#war-cards .wc-track{position:relative;height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden}
+#war-cards .wc-track i{position:absolute;left:0;top:0;bottom:0;background:#4ade80;border-radius:6px}
+#war-cards .wc-track u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#0f172a}
+#war-cards .wc-v{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+/* 每行同一組欄：通路｜項目｜進度條｜已達｜未達（固定寬、靠右，數字上下對齊） */
+#war-cards .wc-l:not(.wc-g){grid-template-columns:2.5em 2.3em 1fr 4.7em 6em}
+#war-cards a.wc-u{padding-left:10px!important}
+#war-cards .wc-g{grid-template-columns:2.5em 2.3em 1fr 4.4em}
+/* 格內：「已達／未達」靠左、數字靠右、箭頭固定佔一格（0 時隱形但留位），上下一定切齊 */
+#war-cards .wc-v{display:flex;align-items:baseline;gap:4px}
+#war-cards a.wc-v{font-size:13px;padding:4px 0}
+#war-cards .wc-v span{flex:0 0 auto}
+#war-cards .wc-v b{flex:1 1 auto;text-align:right;font-variant-numeric:tabular-nums}
+#war-cards .wc-v em{flex:0 0 .6em;font-style:normal;text-align:right}
+#war-cards a.wc-d b{font-weight:400}
+#war-cards a.wc-u.zero em{visibility:hidden}
+#war-cards .wc-g .wc-v{justify-content:flex-end}
+#war-cards a.wc-d{color:#166534}
+#war-cards a.wc-u.bad{color:#b91c1c;font-weight:800}
+#war-cards a.wc-u.zero{color:#64748b}
+#war-cards .wc.sum{max-width:none}
+#war-cards .s-bad .wc-track{background:#fee2e2}
+#war-cards .wc-lag.warn{background:#d97706}
+#war-cards .wc-v a{cursor:pointer;padding:4px 2px;color:#166534}
+#war-cards .wc-v a.bad{color:#b91c1c;font-weight:800}
+#war-cards .wc-v a.zero{color:#64748b}
+#war-cards .wc-x{font-size:12px;color:#64748b;margin-top:2px}
+#war-cards .wc-x a{cursor:pointer;text-decoration:underline;margin-right:10px}
+#war-cards .wc-g{cursor:pointer}
+#war-cards .wc-g .wc-v{font-weight:800;min-width:3.6em;text-align:right}
+#war-cards .s-done i{background:#0d9488}#war-cards .s-ok i{background:#93c5fd}#war-cards .s-warn i{background:#fcd34d}#war-cards .s-bad i{background:#fca5a5}
+#war-cards .s-done .wc-v{color:#0f766e}#war-cards .s-warn .wc-v{color:#b45309}#war-cards .s-bad .wc-v{color:#b91c1c}
+#war-cards .wc-empty{font-size:15px;color:#475569;padding:16px 4px}
+@media(max-width:768px){
+  /* 手機：拿掉最上面的儀表板導覽列；關閉鈕也收掉（關掉會跑到手機上用不到的主表，回不來） */
+  #app>.header,#overview-close-btn{display:none!important}
+  /* 藍色標題區縮成兩行：①標題＋月份 ②達成統計／進度總覽＋主要通路／全部店家 */
+  .overview-panel .raw-modal-header{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:10px 12px!important;height:auto!important;min-height:0!important}
+  .overview-panel .ov-title-group,.overview-panel .ov-header-controls{display:contents!important}
+  .overview-panel .raw-modal-header h3{order:1;margin:0!important;font-size:18px!important;white-space:nowrap}
+  .overview-panel .ov-month-nav{order:2;margin-left:auto!important}
+  .overview-panel .ov-view-tabs{order:3;margin:0!important}
+  .overview-panel .ov-scope-group{order:4;margin-left:auto!important}
+  .overview-panel .ov-warn{order:5;flex-basis:100%}
+  .overview-panel .ov-hint,.overview-panel .ov-month-label{display:none!important}
+  .overview-panel .ov-view-btn,.overview-panel .ov-scope-btn{font-size:14px!important;padding:6px 10px!important;white-space:nowrap}
+  /* 通路一排，左右滑 */
+  .overview-panel .ov-tab-bar{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .overview-panel .ov-tab-btn{flex:0 0 auto}
+  /* 進度總覽上方那段長說明在手機上佔掉半個畫面 */
+  .overview-panel .ovb-line>span:last-child{display:none}
+  /* 進度總覽：單位欄從 13rem 縮窄、縮排變小，進度格才看得到 */
+  .overview-panel .ovb-t colgroup col:first-child{width:6.5rem!important}
+  .overview-panel .ovb-t colgroup col:nth-child(2){width:3rem!important}
+  .overview-panel .ovb-t th.ovb-h1,.overview-panel .ovb-t .ovb-s{left:6.5rem!important}
+  .overview-panel .ovb-r .ovb-lab{padding-left:.4rem!important;text-align:left!important;white-space:normal!important}
+  .overview-panel .ovb-r.l2 .ovb-lab{padding-left:.6rem!important}
+  .overview-panel .ovb-r.l3 .ovb-lab{padding-left:1rem!important}
+  .overview-panel .ovb-sub{display:none}
+  /* 手機：原本的寬表格不顯示，改看卡片（#war-cards）；外框留白縮小 */
+  #overview-body>:not(#war-cards):not(.ov-loading){display:none!important}
+  #overview-body{padding:0!important}
+  .page-host{padding:0!important}
+  .overview-panel{margin:0!important;border-radius:0!important;border:0!important}
+}
+</style>
+<div id="cloud"><div class="box">
+<b style="font-size:19px">📊 訪頻追追追</b>
+<div id="cl-pick" hidden>
+<div class="hint">要看哪個範圍？範圍越小，手機讀得越快</div>
+<label><span>營業處</span><select id="cl-br"></select></label>
+<label id="cl-of-row" hidden><span>營業所</span><select id="cl-of"></select></label>
+<label id="cl-st-row" hidden><span>人員</span><select id="cl-st"></select></label>
+<button type="button" id="cl-go">開始讀取</button>
+</div>
+<div id="cl-msg">準備中…</div>
+<button type="button" id="cl-retry" hidden>重新讀取</button>
+<button type="button" id="cl-cancel" class="sub" hidden>✕ 取消，重選範圍</button>
+<a class="sub" href="index.html">← 回首頁</a>
+</div></div>
+<!-- @@開頁就要看到 結束 -->
 
 <!-- 載入與處理遮罩 -->
 <div id="overlay" class="overlay hidden">
@@ -4069,6 +4235,9 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
             <button type="button" class="btn btn-success" id="header-export-summary" onclick="svExportOpen()" title="匯出中心：目前頁面的所有匯出（HTML／PDF／Excel／CSV／複製）與人名去識別化都在這個視窗"><span class="bi">📤</span><span class="bt">匯出</span></button>
             <button class="btn btn-ghost" onclick="svOpenExportDialog()" title="快照：把目前已清洗完成的資料存成獨立 HTML 檔，下次直接開啟即可免匯入還原畫面（可依整份／處／所／個人維度另存，並可選擇保留月份範圍以縮小檔案）"><span class="bi">📸</span><span class="bt">快照</span></button>
             <button class="btn btn-ghost" id="btn-capture-view" onclick="captureCurrentView(this)" title="把目前畫面（自動判斷目前開啟的視窗/頁籤）擷取成圖片，優先複製到剪貼簿，瀏覽器不支援時改為下載 PNG"><span class="bi">🖼️</span><span class="bt">截圖</span></button>
+            <!-- v624：LINE 跟匯出、截圖放同一組（使用者：在原本習慣的地方操作）。依目前畫面複製對應文字（SV_LINE），沒有的畫面不顯示（svLineSync） -->
+            <button type="button" class="btn btn-ghost" data-line="full" onclick="svLineCopy(this,false)" title="LINE（完整）：目前篩選出來的店，依營業處・所→訪員分組，附最後訪店日；複製後到 LINE 貼上"><span class="bi">💬</span><span class="bt">LINE</span></button>
+            <button type="button" class="btn btn-ghost" data-line="brief" onclick="svLineCopy(this,true)" title="LINE（精簡）：只有統計數字、不列店名（跟卡片一樣）；複製後到 LINE 貼上"><span class="bi">✂️</span><span class="bt">LINE精簡</span></button>
             </div>
             <div class="hdr-group hg-sys" data-label="系統">
 <button class="btn btn-ghost" id="btn-ab-theme" onclick="svToggleAbTheme()" title="切換檢核頁色系"><span class="bi">🎨</span><span class="bt">色系</span></button>
@@ -4126,8 +4295,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
             </div>
 
             <div class="filter-section fs-view">
-                <div class="mv-seg" id="mv-seg" title="顯示方式：卡片＝各單位一張；明細＝逐店列表"><button type="button" data-mv="card" onclick="setMainView('card')">🗂 卡片</button><button type="button" data-mv="table" onclick="setMainView('table')">📋 明細</button></div>
-            </div>
+                <div class="mv-seg" id="mv-seg" title="顯示方式：卡片＝各單位一張；明細＝逐店列表"><button type="button" data-mv="card" onclick="setMainView('card')">🗂 卡片</button><button type="button" data-mv="table" onclick="setMainView('table')">📋 明細</button></div>            </div>
 
             <div class="filter-section fs-unit">
 
@@ -6106,6 +6274,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         const celiViewActive = !!(celiViewEl && !celiViewEl.classList.contains('hidden'));
         const tradViewActive = !!(tradViewEl && !tradViewEl.classList.contains('hidden'));
         const pageViewActive = !!svPageKey; // v274：訪頻追追追／每日檢視整頁畫面；v275 起另含店家分布／原始資料／異常打卡／GPS偏移／臨時點
+        setTimeout(svLineSync, 0); // v624：切畫面時右上角 LINE 兩顆跟著顯示／隱藏（畫面切完才判斷）
         const channelButtonsHtml = CHANNEL_ORDER.map(key => {
             const c = CHANNELS[key];
             const active = !staffViewActive && !celiViewActive && !tradViewActive && !pageViewActive && key === currentChannel;
@@ -7413,7 +7582,66 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         renderRowsProgressively(tbody, filtered, rowHtmlFn, myGen);
     }
 
-    function buildExportRows() { (window.__warStubHits || (window.__warStubHits = {}))["buildExportRows"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function buildExportRows() {
+        const headers = ["營業處", "營業所", "訪員", "店家型態", "店家代碼", "店家等級", "店家名稱", "最後訪店人員", "最終日"];
+        if (currentChannel === 'cvs') {
+            headers.push("執行達成");
+            topMonths.forEach(m => headers.push(formatYm(m)));
+        } else {
+            const cfg = CHANNELS[currentChannel];
+            const activityLetters = cfg.metrics.filter(m => m !== '訪');
+            headers.push('訪');
+            activityLetters.forEach(l => headers.push(l));
+            if (cfg.hasAchievement) headers.push('查核達成', '巡補達成', '特殊情形');
+            if (cfg.achievements) cfg.achievements.forEach(def => headers.push(`${def.label}達成`));
+            const maxDays = Math.max(31, ...lastFiltered.map(d => d.daysInMonth || 31));
+            for (let day = 1; day <= maxDays; day++) headers.push(String(day));
+        }
+
+        const rows = lastFiltered.map(d => {
+            const row = {
+                "營業處": d.branch,
+                "營業所": d.office,
+                "訪員": d.mainStaff,
+                "店家型態": d.type,
+                "店家代碼": d.code,
+                "店家等級": d.storeLevel || "",
+                "店家名稱": d.cleanedName,
+                "最後訪店人員": d.lastVisitStaff || "",
+                "最終日": d.lastVisitDate || "",
+            };
+            if (currentChannel === 'cvs') {
+                row["執行達成"] = d.result;
+                topMonths.forEach(m => { row[formatYm(m)] = d.history[m] || '-'; });
+            } else {
+                const cfg = CHANNELS[currentChannel];
+                const c = d.counts || {};
+                const activityLetters = cfg.metrics.filter(m => m !== '訪');
+                row['訪'] = c['訪'] || 0;
+                activityLetters.forEach(l => { row[l] = c[l] || 0; });
+                if (cfg.hasAchievement) {
+                    row['查核達成'] = d.auditDone || '未查';
+                    row['巡補達成'] = d.patrolDone === null ? 'N/A' : (d.patrolDone || '');
+                    row['特殊情形'] = d.special || '';
+                }
+                if (cfg.achievements) {
+                    cfg.achievements.forEach(def => {
+                        const status = d.achieveResults ? d.achieveResults[def.key] : null;
+                        row[`${def.label}達成`] = status == null ? '不適用' : status;
+                    });
+                }
+                const daysInMonth = d.daysInMonth || 31;
+                for (let day = 1; day <= daysInMonth; day++) {
+                    row[String(day)] = (d.dayMarks && d.dayMarks[day]) || '';
+                }
+            }
+            return row;
+        });
+
+        return { headers, rows };
+    }
+
+    // 把目前篩選結果匯出成 Excel（依各通路各自的欄位/表頭規則手動指定欄序）
     function exportToExcel() {
         if (lastFiltered.length === 0) {
             return alert("目前篩選條件下沒有可匯出的資料。");
@@ -7636,6 +7864,15 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
             const metrics = getAllAchievementMetrics(key);
 
             const overallRow = { branch: null, office: null, staff: null, label: '🔷 整體（全部營業處）', total: base.length, ...computeMetricCounts(base, metrics), gantt: computeGanttRows(base, metrics.pairs, key, dim) };
+            // v625：順便記下未達的店（跟上面的未達數同一個條件 undoneTest），給 📤 匯出「未達店家」工作表與 💬 LINE 用（ovUndoneRows／ovUndoneText）
+            const undone = [];
+            base.forEach(d => {
+                const miss = metrics.pairs.filter(p => p.undoneTest(d)).map(p => key === 'cvs' ? '查核' : p.label);
+                if (!miss.length) return;
+                const ln = ovStoreLines(d, key, metrics.pairs);
+                undone.push({ b: d.branch || '', o: d.office || '', s: d.mainStaff || '', name: d.cleanedName || d.name || d.code || '', code: d.code || '', lv: d.storeLevel || '', type: d.type || '',
+                    miss, gap: ln.filter(x => x[1] === false).map(x => x[0]), last: d.lastVisitDate || '' });
+            });
 
             const branchGroups = groupByField(base, d => d.branch);
             const branchRows = sortBranchValues([...branchGroups.keys()]).map(b => {
@@ -7658,6 +7895,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
                 pairCols: metrics.pairs, extraCols: metrics.extras,
                 total: base.length,
                 rows: [overallRow, ...branchRows],
+                undone,
             };
         });
 
@@ -7728,6 +7966,66 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         const def = cfg.achievements && cfg.achievements.find(x => x.label === p.label);
         if (!def) return null;
         return { th: d => { const ov = def.overrides && def.overrides[d.type] && def.overrides[d.type][d.storeLevel]; return ov !== undefined ? ov : def.thresholds[d.storeLevel]; }, metric: def.metric };
+    }
+    /* v625（原在訪頻追追追雲端段 rowLines，搬來共用）：一家店要寫的幾行 [文字, 已做到 true／沒做到 false／一般 null]。
+       應做次數用 getGanttVisitDef（進度總覽也用它），不另寫門檻；只列這家店適用的項目（該項已達或未達的才算適用）。
+       CVS 不是次數門檻：每月要查核 1 次、近 3 個月有 2 個月沒查就未達，所以列近 3 個月〇▲✕，再補本月還差幾次。
+       topMonths＝這個通路目前的月份（呼叫前要先切好通路） */
+    function ovStoreLines(d, ch, pairs) {
+        const lines = [];
+        if (ch === 'cvs') {
+            const cur = topMonths[0], st = d.history && d.history[cur];
+            lines.push([topMonths.slice().reverse().map(m => parseInt(m.slice(4), 10) + '月' + ((d.history || {})[m] || '－')).join(' '), null]);
+            if (st && st !== '-') lines.push(st === '〇' ? ['本月查核 已做／應 1 次 ✓', true] : ['本月查核 已做 0／應 1 次・還差 1 次', false]);
+        } else {
+            (pairs || getAllAchievementMetrics(ch).pairs || []).forEach(p => {
+                if (!(p.doneTest(d) || p.undoneTest(d))) return;
+                const vd = getGanttVisitDef(ch, p); if (!vd) return;
+                const need = vd.th(d), have = vd.metric(d.counts || {}); if (need == null) return;
+                lines.push(have >= need ? [p.label + ' 已做 ' + have + '／應 ' + need + ' 次 ✓', true] : [p.label + ' 已做 ' + have + '／應 ' + need + ' 次・還差 ' + (need - have) + ' 次', false]);
+            });
+            if (!lines.length && d.counts) lines.push(['到訪 ' + (d.counts['訪'] || 0) + ' 天', null]);
+        }
+        if (d.lastVisitDate) lines.push(['最後 ' + d.lastVisitDate + (d.lastVisitStaff && d.lastVisitStaff !== d.mainStaff ? ' ' + d.lastVisitStaff : ''), null]);
+        else lines.push(['本期沒有到訪紀錄', null]);
+        return lines;
+    }
+    // v625：達成統計的未達店家（使用者 2026-12-15：只有數字不知道是哪些店）。path＝[處, 所, 訪員]，空＝全部；依 處→所→訪員→通路→店名 排
+    function ovUndoneRows(data, path) {
+        const p = path || [], out = [];
+        (data || []).forEach(ch => (ch.undone || []).forEach(r => {
+            if ((p[0] && r.b !== p[0]) || (p[1] && r.o !== p[1]) || (p[2] && r.s !== p[2])) return;
+            out.push({ ...r, chKey: ch.key, ch: ch.label, chI: CHANNEL_ORDER.indexOf(ch.key) });
+        }));
+        const bOrd = sortBranchValues([...new Set(out.map(r => r.b))]);
+        return out.sort((a, c) => bOrd.indexOf(a.b) - bOrd.indexOf(c.b) || zhCompare(a.o, c.o) || zhCompare(a.s, c.s) || a.chI - c.chI || zhCompare(a.name, c.name));
+    }
+    // 未達店家的範圍：儀表板＝全部；訪頻追追追覆寫成「選的範圍／手機點進去那一層」
+    function svOvUndonePath() { return typeof window.__ovUndonePath === 'function' ? window.__ovUndonePath() : []; }
+    function ovUndoneTable(data, path, ym) {
+        const rows = ovUndoneRows(data, path);
+        return { name: '未達店家', desc: '達成統計裡「未達」的每一家店（處／所／訪員／通路／未達項目／還差多少／最後到訪），可用 Excel 篩選挑所、挑人、挑通路。',
+            aoa: [['營業處', '營業所', '訪員', '通路', '未達項目', '店名', '店家代碼', '等級', '型態', '還差多少', '最後到訪', '月份'],
+                ...rows.map(r => [r.b, r.o, r.s, r.ch, r.miss.join('、'), r.name, r.code, r.lv, r.type, r.gap.join('；'), r.last || '本期沒有到訪紀錄', ym ? String(ym).slice(0, 4) + '/' + String(ym).slice(4) : ''])] };
+    }
+    // 💬 LINE 用：未達店家清單。LINE 一則約 1 萬字，所以一家店一行（▌ 處・所 → 👤 訪員（n 家）→ ◆ 通路（n 家）→ • 店名 (代碼)｜還差幾次｜最後到訪）
+    function ovUndoneText(data, path) {
+        const rows = ovUndoneRows(data, path), L = [];
+        if (!rows.length) return ['未達店家：沒有'];
+        L.push(`未達店家 共 ${rows.length} 家`);
+        const cnt = {}; rows.forEach(r => { [r.o + '|' + r.s, r.o + '|' + r.s + '|' + r.ch].forEach(k => { cnt[k] = (cnt[k] || 0) + 1; }); });
+        // 「巡補 已做 1／應 4 次・還差 3 次」→「巡補差3次」；CVS「本月查核…」→「查核差1次」
+        const short = g => { const m = /^(?:本月)?(\S+) 已做 .*還差 (\d+) 次/.exec(g); return m ? m[1] + '差' + m[2] + '次' : g; };
+        let unit = null, staff = null, chn = null;
+        rows.forEach(r => {
+            const u = [r.b, r.o].filter(Boolean).join('・');
+            if (u !== unit) { unit = u; staff = null; L.push('', '▌ ' + (u || '（未指定）')); }
+            if (r.s !== staff) { staff = r.s; chn = null; L.push(`👤 ${r.s || '（未指定）'}（${cnt[r.o + '|' + r.s]} 家）`); }
+            if (r.ch !== chn) { chn = r.ch; L.push(` ◆ ${r.ch}（${cnt[r.o + '|' + r.s + '|' + r.ch]} 家）`); }
+            const gap = r.gap.length ? r.gap.map(short).join('、') : r.miss.join('、') + '未達';
+            L.push(`  • ${r.name}${r.code ? ' (' + r.code + ')' : ''}｜${gap}｜${r.last ? '最後 ' + r.last : '本期未到訪'}`);
+        });
+        return L;
     }
     // 單店：回傳 { th, own:{day:n}, help:{day:n}, extra:{day:n}, unk }；unk＝系統判定已達標但逐日紀錄湊不滿門檻的差額（歸月底）
     function ganttVisitSeries(d, vd, dim, done) {
@@ -8515,12 +8813,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     function rawModalSetFilter() { (window.__warStubHits || (window.__warStubHits = {}))["rawModalSetFilter"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function jumpToWorkLog() { (window.__warStubHits || (window.__warStubHits = {}))["jumpToWorkLog"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function showRawDataModal() { (window.__warStubHits || (window.__warStubHits = {}))["showRawDataModal"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function isNeutralOverlapType() { (window.__warStubHits || (window.__warStubHits = {}))["isNeutralOverlapType"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function isAnomalousWorkLog(r) {
-        const realOverlap = r.overlapType && r.overlapType !== '-' && !isNeutralOverlapType(r.overlapType);
-        return (r.anomalyType && r.anomalyType !== '-') || realOverlap || abnormalSatHit(r); // v484：衛星同檢核頁（處所／臨時點不計）
-    }
-    // 依樣態字串挑選徽章 CSS class：「同店誤建」用中性樣式，其餘間距類/時間類維持原本紅色警示。
+    function isAnomalousWorkLog() { (window.__warStubHits || (window.__warStubHits = {}))["isAnomalousWorkLog"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function workAnomalyFlagHtml() { (window.__warStubHits || (window.__warStubHits = {}))["workAnomalyFlagHtml"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const svLazyTables = new Set();
     function svLazyFlushAll() {
@@ -8723,21 +9016,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         return `${r['營業所/課'] || '未知營業所'}-無訪員`;
     }
 
-    function celiExportExcel(rows) {
-        // 資料鍵仍是 '營業所/課'（parser/rebuild 全站沿用），但顯示給使用者看的欄名
-        // 已依需求拿掉「/課」——用 [資料鍵, 顯示欄名] 對照表拆開兩者，避免直接改 headers 字串
-        // 導致 r[h] 對不到資料鍵而整欄空白。
-        const cols = [['年份','年份'],['月份','月份'],['季度','季度'],['營業處名稱','營業處名稱'],['營業所/課','營業所'],['主要訪員','主要訪員'],['店家型態','店家型態'],['店家代碼','店家代碼'],['店家名稱','店家名稱'],['店家等級','店家等級'],['當期CTN','當期CTN'],['去年CTN','去年CTN'],['增量箱數','增量箱數'],['資料來源','資料來源'],['身分別','身分別'],['排除原由','排除原由']];
-        const headers = cols.map(c => c[1]);
-        const aoa = [headers].concat(rows.map(r => cols.map(c => r[c[0]] === null || r[c[0]] === undefined ? '' : r[c[0]])));
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '店家清單');
-        XLSX.writeFile(wb, `全聯18天_店家清單_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.xlsx`);
-        log('EXPORT', `全聯18天店家清單匯出完成，共 ${rows.length} 筆`);
-    }
-
-
+    function celiExportExcel() { (window.__warStubHits || (window.__warStubHits = {}))["celiExportExcel"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const C18 = (function () {
     const ROOT = () => document.getElementById('c18app');
     const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif';
@@ -11185,28 +11464,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     // （celiRenderTimeChips／celiRenderOrgChips／celiSetHierChip）同一套漸進式階層展開
     // （.unit-chip 單選＋逐層收合），不另開一套。年份維度可選範圍見 tradRefreshAllFilterOptions
     // 的「可比較年度」規則（與 celi 共用同一份 sharedComparableYears），母子連動演算法本身不變。
-    function tradOpenPersonDetail() { (window.__warStubHits || (window.__warStubHits = {}))["tradOpenPersonDetail"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function tradExportExcel(rows) {
-        // 匯出欄位比照明細視窗一併補上「店家等級」（查表邏輯同 tradOpenPersonDetail），
-        // 避免畫面看得到、匯出檔卻少一欄的不一致。
-        const cols = [['年份','年份'],['月份','月份'],['季度','季度'],['營業處','營業處'],['營業所','營業所'],['主要訪員','主要訪員'],['客戶代碼','客戶代碼'],['客戶名稱','客戶名稱'],['店家等級','店家等級'],['當期金額','當期金額(千元)'],['去年金額','去年金額(千元)']];
-        const headers = cols.map(c => c[1]);
-        const aoa = [headers].concat(rows.map(r => cols.map(c => c[0] === '店家等級' ? (storeLevelByCode[r.客戶代碼] || '-') : (r[c[0]] === null || r[c[0]] === undefined ? '' : r[c[0]]))));
-        const ws = XLSX.utils.aoa_to_sheet(aoa);
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, '傳統業績明細');
-        XLSX.writeFile(wb, `傳統業績_${new Date().toISOString().slice(0,10).replace(/-/g,'')}.xlsx`);
-        log('EXPORT', `傳統業績明細匯出完成，共 ${rows.length} 筆`);
-    }
-
-    /* ============================================================
-       📇 清冊視角（訪員明細第二種檢視模式） 結束
-       ============================================================ */
-
-    /* ============================================================
-       🔧 共用工具函式
-       ============================================================ */
-
+    function tradExportExcel() { (window.__warStubHits || (window.__warStubHits = {}))["tradExportExcel"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function sharedRenderTimeChips() { (window.__warStubHits || (window.__warStubHits = {}))["sharedRenderTimeChips"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function sharedRenderOrgChips() { (window.__warStubHits || (window.__warStubHits = {}))["sharedRenderOrgChips"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function sharedResetToCurrentMonth() { (window.__warStubHits || (window.__warStubHits = {}))["sharedResetToCurrentMonth"] = 1; }   // 訪頻追追追瘦身：原功能已刪
@@ -11234,9 +11492,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     // 成長＝當期＞去年（含去年 0、今年有）；持平＝相等且＞0；衰退＝0＜當期＜去年；沒出貨＝當期 0 或空。
     function rkCardsHtml() { (window.__warStubHits || (window.__warStubHits = {}))["rkCardsHtml"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     let staffViewState = null; // { branch, office, staff, mode: 'timeline'|'gantt'|'calendar'|'kpi'|'route', year, ym, search, routeDay: {ym,day}|null }
-    function svEligibleLogs() { (window.__warStubHits || (window.__warStubHits = {}))["svEligibleLogs"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svUniqueCodeForName() { (window.__warStubHits || (window.__warStubHits = {}))["svUniqueCodeForName"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svStaffDisplayName() { (window.__warStubHits || (window.__warStubHits = {}))["svStaffDisplayName"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svStaffOrgIndex() { (window.__warStubHits || (window.__warStubHits = {}))["svStaffOrgIndex"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svStaffOffice() { (window.__warStubHits || (window.__warStubHits = {}))["svStaffOffice"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svBuildStaffMonthlyUnitsIndex() { (window.__warStubHits || (window.__warStubHits = {}))["svBuildStaffMonthlyUnitsIndex"] = 1; }   // 訪頻追追追瘦身：原功能已刪
@@ -11992,13 +12248,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     // （到站比打卡時間、離站比工作完成日期，≤1 秒），對到同一筆任務的才配成一對；對不回工作管理的列不配對。
     // 原本以「員編＋日期＋店名」分組，跨午夜才離站的任務會被拆成兩天而漏配。沒匯入工作管理（ix.count＝0）時無從對回，退回舊分組。
     function svPairTempStartEndRecords() { (window.__warStubHits || (window.__warStubHits = {}))["svPairTempStartEndRecords"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svFarApartPairsCompanyWide() { (window.__warStubHits || (window.__warStubHits = {}))["svFarApartPairsCompanyWide"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svFormatDistM(m) {
-        return m >= 1000 ? `${(m / 1000).toFixed(2)} 公里` : `${Math.round(m)} 公尺`;
-    }
-
-    // 🚨 臨時點異地離站——「🚨 臨時點異地離站」清單列點擊時共用的內容說明，沿用全站
-    // .sv-tip-* 深色視窗視覺語彙。
+    function svFormatDistM() { (window.__warStubHits || (window.__warStubHits = {}))["svFormatDistM"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svDrawStartEndTempMarkers() {
         if (!svStartEndLeafletMap || !svStartEndTempLayer) return;
         svStartEndTempLayer.clearLayers();
@@ -12076,21 +12326,9 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     function svBuildTempEventsFromRows() { (window.__warStubHits || (window.__warStubHits = {}))["svBuildTempEventsFromRows"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     let svTempLedgerState = { ym: '', search: '', onlyFar: false };
     // v196：比照 🚨異常打卡檢核／📍GPS偏移檢核，新增營業處／營業所／訪員 CHIP 篩選。
-    function svTempLedgerAllEvents() {
-        return svBuildTempEventsFromRows(svEligibleLogs()).events;
-    }
-    // 兩個稽核視窗（臨時點使用清冊／定位偏移稽核）共用：可選月份（新→舊）與營業處／所篩選選項
+    function svTempLedgerAllEvents() { (window.__warStubHits || (window.__warStubHits = {}))["svTempLedgerAllEvents"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function showTempPointLedgerModal() { (window.__warStubHits || (window.__warStubHits = {}))["showTempPointLedgerModal"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svTempMoveVerdict(e) {
-        if (e.moveM == null) {
-            if (!e.arriveCoord && !e.leaveCoord) return { txt: '無GPS（打卡異常報表查無此筆）', cls: 'none' };
-            return { txt: e.arriveCoord ? '只有到站GPS，無法比對離站位置' : '只有離站GPS，無法比對到站位置', cls: 'none' };
-        }
-        if (e.moveM < SV_TEMP_SAME_SPOT_M) return { txt: `原地離站（相距 ${Math.round(e.moveM)} 公尺）`, cls: 'ok' };
-        if (e.moveM < SV_TEMP_FAR_APART_M) return { txt: `離站位移 ${svFormatDistM(e.moveM)}`, cls: 'warn' };
-        if (e.moveM < SV_TEMP_FAR_APART_SEVERE_M) return { txt: `異地離站 ${svFormatDistM(e.moveM)}`, cls: 'far' };
-        return { txt: `異地離站 ${svFormatDistM(e.moveM)}`, cls: 'severe' };
-    }
+    function svTempMoveVerdict() { (window.__warStubHits || (window.__warStubHits = {}))["svTempMoveVerdict"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svTempUsedText() { (window.__warStubHits || (window.__warStubHits = {}))["svTempUsedText"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svTempTimelineHtml() { (window.__warStubHits || (window.__warStubHits = {}))["svTempTimelineHtml"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svTempEventPopupHtml() { (window.__warStubHits || (window.__warStubHits = {}))["svTempEventPopupHtml"] = 1; }   // 訪頻追追追瘦身：原功能已刪
@@ -12119,98 +12357,12 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     // v332：版面選項（與「報表內容」勾選分開存放，避免干擾 Object.keys(svReportSectionSelection) 的全選／全不選迴圈）。
     // light＝輕量模式：輸出時去掉彩色 emoji（保留 ✖✕✓▲▼⚠ 等文字符號）、拿掉通路執行進度甘特格內的「+n」；
     // abnDaysOnly＝時段圖只印有異常（異常打卡或 GPS 偏移）的日子。數字口徑不變，只是少印。
-    let svReportOptions = { light: false, abnDaysOnly: false, bw: false };
-    // 輕量模式後處理：只動「標籤之間的文字」，不碰屬性與 style，所以不會弄壞結構。
     function svCloseReportSectionDialog() { (window.__warStubHits || (window.__warStubHits = {}))["svCloseReportSectionDialog"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svReportSectionSelectAll() { (window.__warStubHits || (window.__warStubHits = {}))["svReportSectionSelectAll"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svReportSectionOnly() { (window.__warStubHits || (window.__warStubHits = {}))["svReportSectionOnly"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    let svReportSplit = 'merge', svCrcTable = null;
-    const svRs = { closed: new Set(), all: [], branches: new Set(), offices: new Set(), tenure: 'all', picked: new Set(), delivery: 'preview', folder: true, months: new Set(), pdfHelper: true, q: '' };
-
-    /* v350：訪員報表（單人／團體）對話框與全站「匯出報表」(ABX) 共用同一份外觀——直接取 ABX 的 DLG_CSS，把 #abx-xd 換成本對話框 id，
-       之後改 ABX 樣式兩邊自動一起變；SV_RS_SKIN_EXTRA 只放本對話框獨有的元件（月份／營業處晶片、對象樹的前任標籤等），必須接在最後（同權重後蓋前）。 */
-    const SV_RS_SKIN_EXTRA = `
-#sv-report-section-modal .xside>#sv-rsec-content{grid-column:1/-1;grid-row:3;border-top:1px solid var(--bd);padding-top:16px;margin-bottom:0}
-@media (max-width:1180px){#sv-report-section-modal .xside>#sv-rsec-content{grid-column:1 !important;grid-row:auto !important}}
-#sv-report-section-modal .xsec .mu.sub{font-weight:400;letter-spacing:0;margin-left:6px}
-#sv-report-section-modal .sv-rsec-months{display:flex;flex-wrap:wrap;gap:6px;overflow:auto}
-#sv-report-section-modal .sv-rsec-months{max-height:12rem}
-#sv-report-section-modal .xrow{display:flex;gap:8px;align-items:center}
-#sv-report-section-modal .xrow #sv-rsec-q{flex:1;min-width:0;box-sizing:border-box}
-#sv-report-section-modal .seg.sm{flex:none;width:auto}
-#sv-report-section-modal .seg.sm label{flex:none}
-#sv-report-section-modal .seg.sm span{padding:5px 16px}
-#sv-report-section-modal #sv-rsec-people{min-height:200px}
-#sv-report-section-modal .xn label{flex:1;min-width:0}
-#sv-report-section-modal .xn.l1 label{font-weight:700}
-#sv-report-section-modal .xn .mu.cd{margin-left:auto}
-#sv-report-section-modal .xn em{font-style:normal;font-size:.7rem;background:#fee2e2;color:#b91c1c;border-radius:5px;padding:0 6px;font-weight:700}
-#sv-report-section-modal .xn b{font-weight:700}
-#sv-report-section-modal .xopt{display:flex;gap:7px;align-items:flex-start;margin-top:10px;font-size:.84rem;cursor:pointer;line-height:1.45}
-#sv-report-section-modal .xopt input{margin-top:3px}
-#sv-report-section-modal .seg label.off{opacity:.38;cursor:not-allowed}
-#sv-report-section-modal .seg input:disabled{cursor:not-allowed}
-/* v463：流水線版面（結構與匯出控制台相同；編號用 CSS counter，之後新增區塊放進對應欄即可）。左＝資料範圍（月份／報表內容）→ 中＝輸出設定（版面選項／份數／輸出方式）→ 最右＝挑選對象 */
-@counter-style svrsc{system:fixed;symbols:'①' '②' '③' '④' '⑤' '⑥' '⑦' '⑧' '⑨' '⑩';fallback:decimal}
-#sv-report-section-modal{padding:0 !important}
-#sv-report-section-modal .xdlg{width:100vw;height:100vh;max-width:none;max-height:none;border-radius:0}
-#sv-report-section-modal .xbd{display:flex;counter-reset:svrs;overflow:hidden}
-#sv-report-section-modal .xbd>*{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden}
-#sv-report-section-modal .xside{display:block;flex:1 1 0;border-right:1px solid var(--bd);padding:12px 18px}
-#sv-report-section-modal .xside:not(.xout){flex:.85 1 0}
-#sv-report-section-modal .xmain{flex:1.5 1 0;padding:12px 18px;display:flex;flex-direction:column;overflow:hidden}
-#sv-report-section-modal .xmain .xt{flex:1 1 auto;max-height:none;min-height:0;overflow:auto}
-#sv-report-section-modal .xside::before,#sv-report-section-modal .xmain::before{display:block;font-weight:800;font-size:.95rem;color:var(--ac);letter-spacing:.08em;margin-bottom:10px}
-#sv-report-section-modal .xside:not(.xout)::before{content:'資料範圍　▶'}
-#sv-report-section-modal .xout::before{content:'輸出設定　▶'}
-#sv-report-section-modal .xmain::before{content:'挑選對象'}
-#sv-report-section-modal .xsec>.xst>span:first-child::before,#sv-report-section-modal .xmain>.xst>span:first-child::before{counter-increment:svrs;content:counter(svrs,svrsc) ' ';color:var(--ac);font-size:1.2em;margin-right:3px}
-#sv-report-section-modal .xside>.xsec{margin-bottom:12px}
-#sv-report-section-modal .xside>#sv-rsec-content{border-top:0;padding-top:0;margin-bottom:12px}
-#sv-report-section-modal .xhd{padding:10px 20px 8px}
-#sv-report-section-modal .sv-rsec-months{max-height:none}
-@media (max-width:860px){#sv-report-section-modal .xbd{flex-direction:column;overflow:auto}#sv-report-section-modal .xbd>*{overflow:visible}#sv-report-section-modal .xside{border-right:0;border-bottom:1px solid var(--bd)}}
-`;
-    function svRsPipeOnce() { (window.__warStubHits || (window.__warStubHits = {}))["svRsPipeOnce"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svRsEnsureSkin() { (window.__warStubHits || (window.__warStubHits = {}))["svRsEnsureSkin"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svRsBuildAll() { (window.__warStubHits || (window.__warStubHits = {}))["svRsBuildAll"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svRsRefreshMonths() { (window.__warStubHits || (window.__warStubHits = {}))["svRsRefreshMonths"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svRsMonthsQuick() { (window.__warStubHits || (window.__warStubHits = {}))["svRsMonthsQuick"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svRsRenderPeople() { (window.__warStubHits || (window.__warStubHits = {}))["svRsRenderPeople"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svRsRefresh() { (window.__warStubHits || (window.__warStubHits = {}))["svRsRefresh"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svRsBindOnce() { (window.__warStubHits || (window.__warStubHits = {}))["svRsBindOnce"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svRsPickAll() { (window.__warStubHits || (window.__warStubHits = {}))["svRsPickAll"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svOpenReportSectionDialog(mode) {
-        svReportSectionMode = 'batch'; // v462：單人／多人合併成「訪員報表」；一律用核取方塊，預設只勾目前這位，要多人就全選或勾營業處／所
-        const isBatch = true, st = staffViewState || {};
-        svRsEnsureSkin(); svRsPipeOnce(); svRsBuildAll(); svRsBindOnce(); svRs.closed.clear();
-        svRs.branches.clear(); svRs.offices.clear(); svRs.tenure = 'all'; svRs.delivery = 'preview'; svRs.folder = true; svRs.picked = new Set();
-        document.querySelectorAll('input[name="sv-rten"]').forEach(x => { x.checked = x.value === 'all'; });
-        svReportSplit = 'merge'; svRs.pdfHelper = true; svRs.q = ''; svRs.months = new Set(st.ym ? [st.ym] : []); svRs._monthsAllInit = !st.ym;
-        { const pc = document.getElementById('sv-rs-pdfhelper'); if (pc) pc.checked = true; const q = document.getElementById('sv-rsec-q'); if (q) q.value = ''; }
-        document.getElementById('sv-rs-folder').checked = true;
-        {
-            const p = st.staffCode && svRs.all.find(x => String(x.code) === String(st.staffCode));
-            const u = p && (p.units.find(x => x.ym === st.ym) || p.units[p.units.length - 1]);
-            if (u) { svRs.branches.add(u.branch); svRs.offices.add(`${u.branch}|${u.office}`); }
-            else if (st.branch) { svRs.branches.add(st.branch); if (st.office) svRs.offices.add(`${st.branch}|${st.office}`); }
-        }
-        document.getElementById('sv-report-section-modal-title').textContent = '匯出報表｜訪員報表';
-        document.getElementById('sv-report-section-modal-sub').textContent = '預設為目前這位訪員；要多人就勾選營業處／營業所／訪員。挑選月份與報表內容後產出';
-        document.getElementById('sv-rsec-people-title').textContent = '對象';
-        document.getElementById('sv-rsec-pickbtns').style.display = '';
-        svRsRefreshMonths();
-        Object.keys(svReportSectionSelection).forEach(key => { const cb = document.getElementById(`sv-rsec-${key}`); if (cb) cb.checked = !!svReportSectionSelection[key]; });
-        { const a = document.getElementById('sv-ropt-light'), b = document.getElementById('sv-ropt-abn'), c = document.getElementById('sv-ropt-bw'); if (a) a.checked = !!svReportOptions.light; if (b) b.checked = !!svReportOptions.abnDaysOnly; if (c) c.checked = !!svReportOptions.bw; }
-        document.getElementById('sv-report-section-modal').style.display = 'flex';
-        svRs._full = null; svRsRefresh(true);
-        { // v463：預設只勾目前這位；沒有選定訪員、也沒有選定營業所時一律不預選（避免一次幾百份），不再退回「全選」
-            const me = st.staffCode && svRs.all.find(x => String(x.code) === String(st.staffCode));
-            if (me) svRs.picked = new Set([me.code]);
-            else if (!svRs.offices.size) svRs.picked = new Set();
-            svRsRenderPeople(false); svReportSyncOptions();
-        }
-    }
+    function svOpenReportSectionDialog() { (window.__warStubHits || (window.__warStubHits = {}))["svOpenReportSectionDialog"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svRsSetDelivery() { (window.__warStubHits || (window.__warStubHits = {}))["svRsSetDelivery"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svReportSyncOptions() { (window.__warStubHits || (window.__warStubHits = {}))["svReportSyncOptions"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svConfirmReportSections() { (window.__warStubHits || (window.__warStubHits = {}))["svConfirmReportSections"] = 1; }   // 訪頻追追追瘦身：原功能已刪
@@ -12221,135 +12373,28 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     const SV_PRINT_FIT_JS = "(function(){\n  var PAGE_W = 733, PAGE_H = 1040, MIN_Z = 0.5, st = [];\n  function groups(){\n    var g = document.querySelectorAll('.sv-batch-person');\n    if (g.length) return Array.prototype.slice.call(g);\n    var r = document.querySelector('#staff-report-view') || document.body; return [r];\n  }\n  function fit(){\n    var paper = document.querySelector('.sv-report-paper') || document.querySelector('#staff-report-view');\n    if (paper){ st.push([paper, paper.style.width, paper.style.maxWidth]); paper.style.width = PAGE_W + 'px'; paper.style.maxWidth = PAGE_W + 'px'; }\n    document.querySelectorAll('.sv-gantt-month-page .sv-gantt-wrap').forEach(function(w){ w.style.zoom = ''; });\n    groups().forEach(function(grp){\n      var push = 0, top0 = null;\n      grp.querySelectorAll('.sv-gantt-month-page').forEach(function(pg){\n        var w = pg.querySelector('.sv-gantt-wrap'); if (!w) return;\n        var gt = grp.getBoundingClientRect().top;\n        var y = pg.getBoundingClientRect().top - gt + push;\n        var pos = y % PAGE_H, rem = PAGE_H - pos;\n        var hw = w.offsetHeight, hh = pg.offsetHeight - hw, h = hw + hh;\n        if (h <= rem) return;\n        if (hh + MIN_Z * hw <= rem){ w.style.zoom = String((rem - hh) / hw); return; }\n        push += rem;\n        if (h > PAGE_H) w.style.zoom = String(Math.max(MIN_Z * 0.7, (PAGE_H - hh) / hw));\n      });\n    });\n  }\n  function undo(){\n    document.querySelectorAll('.sv-gantt-month-page .sv-gantt-wrap').forEach(function(w){ w.style.zoom = ''; });\n    st.forEach(function(x){ x[0].style.width = x[1]; x[0].style.maxWidth = x[2]; }); st = [];\n  }\n  window.addEventListener('beforeprint', fit); window.addEventListener('afterprint', undo);\n  window.addEventListener('load', function(){ if (location.hash === '#pdf') fit(); });\n})();";
     function svSaveStaffReportHtml() { (window.__warStubHits || (window.__warStubHits = {}))["svSaveStaffReportHtml"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     let svDailyState = null;                 // { key:'YYYYMMDD', onlyIssue:false, search:'' }
-    let svDailyFilter = { branch: '', office: '', staff: '' };
-    let svDailyDayIndexCache = null, svDailyDayIndexVer = -1;
-    function svDailyDayIndex() {
-        if (svDailyDayIndexCache && svDailyDayIndexVer === svDataVersion) return svDailyDayIndexCache;
-        const m = new Map(); // 'YYYYMMDD' → { key, ym, day, rows }
-        svEligibleLogs().forEach(r => {
-            if (!r.ym || !r.day || !r.bizStaffCode) return;
-            const key = r.ym + String(r.day).padStart(2, '0');
-            let e = m.get(key);
-            if (!e) { e = { key, ym: r.ym, day: r.day, rows: [] }; m.set(key, e); }
-            e.rows.push(r);
-        });
-        svDailyDayIndexCache = m; svDailyDayIndexVer = svDataVersion;
-        return m;
-    }
-    // v416：共用帳號（有「-」但後面不是純數字）當日各筆，只供摘要列揭露筆數，不列入人數與異常
-    function svDailyKeys() { return Array.from(svDailyDayIndex().keys()).sort(); } // A→Z
-    // 日期下拉每一天旁的「N 人」：要和畫面篩選（營業處／營業所／訪員）一致，且與摘要「有紀錄 N 人」同口徑——
-    // 共用帳號（員編非純數字）不算人；每人的營業處／營業所取當天最早一筆（同 svDailySummarize）。
-    function svDailyHm() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyHm"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svDailyMinOf() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyMinOf"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svDailyGapSegs() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyGapSegs"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svDailySummarize(code, rows, entry) {
-        const first = rows[0], last = rows[rows.length - 1];
-        const arrive0 = toDateObj(first.dateRaw);
-        let leaveMax = null;
-        rows.forEach(r => {
-            let dt = toDateObj(r.completeDate);
-            if (!dt) { const a = toDateObj(r.dateRaw); if (a) dt = new Date(a.getTime() + (r.stayMs || 0)); }
-            if (dt && (!leaveMax || dt > leaveMax)) leaveMax = dt;
-        });
-        const stayTotal = rows.reduce((s, r) => s + (r.stayMs || 0), 0);
-        const ck = cardTimeCodeKey(code);
-        const card = cardTimeIndex.get(`${ck}|${entry.key}`) || null;
-        const leaveSegs = leaveIndex.get(`${ck}|${entry.key}`) || [];
-        const nAnom = rows.filter(isAnomalousWorkLog).length;
-        const nGps = rows.filter(r => r.gpsOffset).length;
-        const nTemp = rows.filter(r => isTempPointStoreName(r.name)).length;
-        const nNote = rows.filter(r => (r.note || '').trim()).length;
-        let nCardOut = 0; // 刷卡時間以外到站（容忍 1 分鐘；單筆刷卡無法判斷上下班，不計）
-        if (card && card.firstSec !== card.lastSec) {
-            rows.forEach(r => {
-                const a = toDateObj(r.dateRaw); if (!a) return;
-                const s = a.getHours() * 3600 + a.getMinutes() * 60 + a.getSeconds();
-                if (s < card.firstSec - 60 || s > card.lastSec + 60) nCardOut++;
-            });
-        }
-        let nLeaveHit = 0; // 請假時段內仍有到站（與時段圖請假帶的 ⚠N 同一判斷，備忘35⑤）
-        if (leaveSegs.length) {
-            rows.forEach(r => {
-                const a = toDateObj(r.dateRaw); if (!a) return;
-                const m = a.getHours() * 60 + a.getMinutes();
-                if (leaveSegs.some(s => m >= (s.fromMin || 0) && m < (s.toMin || 0))) nLeaveHit++;
-            });
-        }
-        const score = nAnom * 3 + nGps * 2 + nCardOut * 2 + nLeaveHit * 2 + nTemp;
-        const hard = (nAnom + nGps + nCardOut + nLeaveHit) > 0, watch = !hard && (nTemp > 0 || nNote > 0);
-        const real = rows.filter(r => !isTempPointStoreName(r.name)), fr = real.length ? real[0] : first, lr = real.length ? real[real.length - 1] : last;
-        const gaps = svDailyGapSegs(rows), maxGap = gaps.reduce((m, g) => Math.max(m, g.min), 0), maxGapLunch = gaps.some(g => g.min === maxGap && g.lunch);
-        return {
-            code, rows, ym: entry.ym, day: entry.day, key: entry.key,
-            staff: svStaffDisplayName(code), branch: first.branch || '', office: svWorkLogOffice(first),
-            n: rows.length, arriveHm: svDailyHm(arrive0), leaveHm: svDailyHm(leaveMax),
-            arriveMin: svDailyMinOf(arrive0), leaveMin: svDailyMinOf(leaveMax),
-            stayTotal, firstStore: fr.name || '', lastStore: lr.name || '',
-            card, leaveSegs, nAnom, nGps, nTemp, nNote, nCardOut, nLeaveHit, score, hard, watch, gaps, maxGap, maxGapLunch,
-        };
-    }
-
-
-    function svDailyPassFilter(p) {
-        const f = svDailyFilter;
-        if (f.branch && p.branch !== f.branch) return false;
-        if (f.office && p.office !== f.office) return false;
-        if (f.staff && p.code !== f.staff) return false;
-        return true;
-    }
-    function svDailySearchHit(p, q) {
-        if (!q) return true;
-        const s = q.toLowerCase();
-        if ((p.staff || '').toLowerCase().includes(s) || String(p.code).includes(s)) return true;
-        return p.rows.some(r => [r.name, r.code, r.flowText, r.note].some(v => (v || '').toLowerCase().includes(s)));
-    }
-
+    function svDailyDayIndex() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyDayIndex"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function svDailyKeys() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyKeys"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function svDailySummarize() { (window.__warStubHits || (window.__warStubHits = {}))["svDailySummarize"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function svDailyPassFilter() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyPassFilter"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function svDailySearchHit() { (window.__warStubHits || (window.__warStubHits = {}))["svDailySearchHit"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function showDailyReviewModal() { (window.__warStubHits || (window.__warStubHits = {}))["showDailyReviewModal"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svSetDailyFilter() { (window.__warStubHits || (window.__warStubHits = {}))["svSetDailyFilter"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svDailyAxisHtml() { (window.__warStubHits || (window.__warStubHits = {}))["svDailyAxisHtml"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     let svDomState = null;
     function svDomClose() { (window.__warStubHits || (window.__warStubHits = {}))["svDomClose"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function abnRoster() { (window.__warStubHits || (window.__warStubHits = {}))["abnRoster"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function abnIsAuditStaff() { (window.__warStubHits || (window.__warStubHits = {}))["abnIsAuditStaff"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function logAuditExcludedStaff() { (window.__warStubHits || (window.__warStubHits = {}))["logAuditExcludedStaff"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function toDateObj(dateStr) {
-        if (!dateStr) return null;
-        const s = String(dateStr).trim();
-        const m = s.match(/^(\d{2,4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-        if (!m) return null;
-        let year = parseInt(m[1], 10);
-        if (year < 1000) year += 1911; // 民國年轉西元年
-        const month = parseInt(m[2], 10) - 1;
-        const day = parseInt(m[3], 10);
-        const hour = m[4] ? parseInt(m[4], 10) : 0;
-        const minute = m[5] ? parseInt(m[5], 10) : 0;
-        const second = m[6] ? parseInt(m[6], 10) : 0;
-        return new Date(year, month, day, hour, minute, second);
-    }
-
-    // 停留時間＝工作完成日期－打卡時間，還原 PQ「加停留時間」步驟（負值視為 0，任一時間解析失敗則回傳 null）。
+    function toDateObj() { (window.__warStubHits || (window.__warStubHits = {}))["toDateObj"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function computeStayMs() { (window.__warStubHits || (window.__warStubHits = {}))["computeStayMs"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svCrossesMidnight() { (window.__warStubHits || (window.__warStubHits = {}))["svCrossesMidnight"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function formatDuration(ms) {
-        if (ms == null) return '';
-        const totalSec = Math.max(0, Math.floor(ms / 1000));
-        const h = Math.floor(totalSec / 3600);
-        const m = Math.floor((totalSec % 3600) / 60);
-        const s = totalSec % 60;
-        return `${p2(h)}:${p2(m)}:${p2(s)}`;
-    }
-
-    // 📜 系統紀錄裡的效能耗時統一用「秒」為單位——ms 數字對使用者來說無感、
-    // 也看不出實際等了多久；統一用一位小數的秒數顯示（例如 0.4秒／1.2秒／12.8秒），
-    // 「比一秒少」的情況自然就會落在 0.X秒 這個格式，不需要另外判斷分支。
+    function formatDuration() { (window.__warStubHits || (window.__warStubHits = {}))["formatDuration"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function formatPerfSec() { (window.__warStubHits || (window.__warStubHits = {}))["formatPerfSec"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function isOfficeLikeName() { (window.__warStubHits || (window.__warStubHits = {}))["isOfficeLikeName"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const REF_STAY_MS = 4 * 3600000;
     function refChanOf() { (window.__warStubHits || (window.__warStubHits = {}))["refChanOf"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svIsLongStay() { (window.__warStubHits || (window.__warStubHits = {}))["svIsLongStay"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function classifyCheckinAnomaly() { (window.__warStubHits || (window.__warStubHits = {}))["classifyCheckinAnomaly"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function parseErrDistMeters() { (window.__warStubHits || (window.__warStubHits = {}))["parseErrDistMeters"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const SV_GPS_OFFSET_FAR_M = 500;
 
     // v144(6)：臨時點在客戶資料裡是固定預設座標（不是實際位置），所以路線圖一向直接不畫、
@@ -12358,73 +12403,13 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     // 比對方式＝同員編＋同一天，取時間最接近的一筆臨時點打卡異常紀錄，差距需在容許值內。
     function svAnomalyEpochMs() { (window.__warStubHits || (window.__warStubHits = {}))["svAnomalyEpochMs"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function buildGpsOffsetContext() { (window.__warStubHits || (window.__warStubHits = {}))["buildGpsOffsetContext"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gpsOffsetLabel(r) {
-        if (!r || !r.gpsOffset) return '';
-        const bits = [];
-        // v485：只列達門檻的一側（未達門檻的一側即使報表有列也不顯示）
-        if (r.gpsArriveHit) bits.push(`到站 ${r.gpsArriveDist || '偏移'}`);
-        if (r.gpsLeaveHit) bits.push(`離站 ${r.gpsLeaveDist || '偏移'}`);
-        return bits.join('／');
-    }
-
-    // 同店連打的辨識要排除「臨時點」／「臨時」字樣的店家——這類店家本來就是
-    // 供業務員暫時、彈性建店使用（例如路邊臨時舖貨點），本質上就會同店多次進出，不是偷雞
-    // 重疊打卡，若仍納入「同店連打」計算會產生大量假警報，稀釋真正需要覆核的個案。
-    function isTempPointStoreName(name) {
-        const s = name || '';
-        return s.includes('臨時點') || s.includes('臨時');
-    }
-
-    // 異常打卡檢核排除規則：
-    // 1) v105：只檢核「業務員」欄位原始值帶「-員編」後綴的正式訪員（staffHasCode，跟業務員
-    //    日誌的訪員資格判定同一套邏輯，見備忘2）——「業務員」欄位沒有「-員編」後綴的紀錄
-    //    （常是長官/主管或其他非訪員身分誤入這欄）一律排除，不納入異常打卡檢核的任何統計或清單。
-    //    v210（歷史；v413 起 staffHasCode 已改走 isStaffCode，與此同口徑）：當時 staffHasCode 只檢查「有沒有『-』」，「北部營業處-共用帳號」「花蓮營業處-共用
-    //    帳號」這類非個人專屬的共用帳號一樣帶「-」、一樣會通過 staffHasCode，卻不是真正的
-    //    個人員編，不該被納入「個人打卡異常」覆核。改為直接檢查 bizStaffCode（extractStaffCode()
-    //    的輸出，見該函式 v209 備忘）是否為純數字：只有「-」後面那截是純數字員編時才視為
-    //    正式訪員、納入檢核；沒有「-」（bizStaffCode 為空字串）、或「-」後面不是純數字（共用
-    //    帳號、或任何其他非員編後綴）一律排除。（舊註解：staffHasCode 本身〔業務員日誌訪員資格判定〕
-    //    維持原定義不變，不受影響——這裡只改「異常打卡檢核」這一處的判斷依據。
-    // 2)「店家型類」歸類為「其他類別」（即 logChannelLabel() 判斷不落在 CVS／連鎖超市／傳統通路／
-    //    量販／即飲 五通路任何一種 types/typeSubstr 名單內），且店家名稱含「營業處／營業所／
-    //    商化所／臨時／臨時點」等關鍵字的紀錄，通常是內部單位或臨時舖貨點，不是需要覆核的一般
-    //    客戶店家，一併排除（v206 新增「商化所」）。
-    function isExcludedFromAbnormalAudit(w) {
-        // v283：只剩「員編純數字」一條。處所／臨時點不再整筆剔除（原本會連逾四小時、時間重疊、隔三小時一起漏掉），
-        // 改由 isAbnormalNeutralStore() 只對「不足一分／衛星異常／同店連打」不計，見 classifyOverlap。
-        return !isStaffCode(w.bizStaffCode || '');
-    }
-    // v283：處所（其他通路＋營業處／營業所／商化所）或臨時點（店名含臨時）——短停留、室內訊號弱、同店多次進出本來就是常態，
-    // 這三類樣態不計；時間重疊／隔三小時照算；逾四小時：臨時點照算，處所改列四小時備查（refChanOf）。不足一分與同店連打在 classifyCheckinAnomaly／classifyOverlap 已排除。
-    function isAbnormalNeutralStore() { (window.__warStubHits || (window.__warStubHits = {}))["isAbnormalNeutralStore"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function abnormalSatHit(w) { return w.satelliteAnomaly === '是' && !isAbnormalNeutralStore(w); }
-
-    // 公式②：依間距時間的計算結果，分類「同店連打／同店誤建／時間重疊」
-    // v171：新增「隔三小時」樣態——上下兩筆（同業務員、同一天）之間的間距時間達 3 小時
-    // （含）以上時標記。跟「逾四小時」是兩個不同的量測對象：逾四小時量的是「停留時間」
-    // （單筆本身打卡到完成花多久），隔三小時量的是「間距時間」（這一筆做完到下一筆開始
-    // 之間空了多久），彼此不互斥、不影響。
-    // 門檻先抓「≥3小時」（比照逾四小時同一種寫法）；若之後要改成「剛好3小時」的窄區間
-    // （例如只抓 2.5~3.5 小時），把下面判斷式改成上下限比對即可，其餘全站共用的顯示/
-    // 計數/篩選邏輯（isAnomalousWorkLog／workAnomalyFlagHtml／異常打卡檢核視窗…）都不用動。
-    function classifyOverlap() { (window.__warStubHits || (window.__warStubHits = {}))["classifyOverlap"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function gpsOffsetLabel() { (window.__warStubHits || (window.__warStubHits = {}))["gpsOffsetLabel"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function isTempPointStoreName() { (window.__warStubHits || (window.__warStubHits = {}))["isTempPointStoreName"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function isExcludedFromAbnormalAudit() { (window.__warStubHits || (window.__warStubHits = {}))["isExcludedFromAbnormalAudit"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function abnormalSatHit() { (window.__warStubHits || (window.__warStubHits = {}))["abnormalSatHit"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function buildCrossStaffStoreDayContext() { (window.__warStubHits || (window.__warStubHits = {}))["buildCrossStaffStoreDayContext"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function buildOverlapContext() { (window.__warStubHits || (window.__warStubHits = {}))["buildOverlapContext"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function logChannelLabel(type) {
-        for (const key of CHANNEL_ORDER) {
-            const cfg = CHANNELS[key];
-            if (cfg.types.includes(type) || (cfg.typeSubstr && (type || '').includes(cfg.typeSubstr))) return cfg.label;
-        }
-        return '其他';
-    }
-
-    // 🐛 v104 修正：異常打卡檢核原本兩處都寫 svStaffOffice(w.staff)，但 svStaffOffice() 的參數
-    // 是「員編」（比對 svStaffOrgIndex 這個以 bizStaffCode 為鍵的 Map），w.staff 卻是「姓名」——
-    // 姓名幾乎不可能剛好等於員編，等於這兩處「營業所」查詢實質上永遠查不到、回傳空字串，
-    // 「營業處/營業所/訪員」篩選器裡的營業所這一層長期是空的。改用 w.bizStaffCode（真正的員編）
-    // 查詢；查無資料（員編缺漏、或客戶資料未涵蓋到這位訪員）依需求一律歸類「其他」，
-    // 不再留空字串（空字串會讓這批紀錄從「營業所」篩選器的任何選項底下都篩不到）。
+    function logChannelLabel() { (window.__warStubHits || (window.__warStubHits = {}))["logChannelLabel"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svWorkLogOffice(w) {
         return svStaffOffice(w.bizStaffCode) || SV_OFFICE_OTHER;
     }
@@ -12439,50 +12424,8 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     function showAbnormalCheckinModal() { (window.__warStubHits || (window.__warStubHits = {}))["showAbnormalCheckinModal"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function abnSpaceShowMore() { (window.__warStubHits || (window.__warStubHits = {}))["abnSpaceShowMore"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const ABN_GPS_OFFSET_M = SV_GPS_OFFSET_FAR_M; // v393：取 SV_GPS_OFFSET_FAR_M（500 公尺，對齊檢核工具 V70 預設 0.5 公里；v392 由 400 改 500；報表約 0.4 公里起算），全站 GPS偏移只留這一個距離
-    let abnormalSpaceCache = null, abnormalSpaceCacheGen = null, abnormalSpaceCacheThr = null;
-    // 全部月份的空間性異常紀錄（依 svDataVersion 快取）；營業處優先取該員當月在工作管理的營業處，讓處／所／人節點與統計表其他欄對得上。
-    function abnormalSpaceAll() {
-        const thrM = svGpsThrInfo().m; // v403：定位偏移下限＝共用門檻（預設 500 公尺）
-        if (abnormalSpaceCache && abnormalSpaceCacheGen === svDataVersion && abnormalSpaceCacheThr === thrM) return abnormalSpaceCache;
-        const branchByYmCode = new Map();
-        workLogs.forEach(w => {
-            if (!w.bizStaffCode || !w.ym) return;
-            const k = w.ym + '|' + w.bizStaffCode;
-            if (!branchByYmCode.has(k)) branchByYmCode.set(k, w.branch || '');
-        });
-        const out = [];
-        // v483：planW＝這筆空間性異常實際對回的工作管理任務（統計「異常打卡筆數」用它認定是哪一次拜訪）；對不回時為 null
-        const add = (cat, ym, day, code, staff, store, kind, timeRaw, ts, distM, note, fallbackBranch, ty, planW) => {
-            if (!isStaffCode(code || '')) return; // 與檢核清單同一門檻：只計正式訪員（共用帳號、無員編不計）
-            out.push({
-                cat, ym, day, code, staff: staff || code, store: store || '', ty: ty || '', kind, timeRaw: timeRaw || '', ts: ts || 0, distM, note, planW: planW || null, storeCode: (planW && planW.code) || '', planNote: (planW && String(planW.note || '').trim()) || '',
-                branch: branchByYmCode.get(ym + '|' + code) || fallbackBranch || '',
-                office: svStaffOffice(code) || '其他',
-            });
-        };
-        gpsAuditRows().forEach(r => {
-            if (r.distM < thrM) return;
-            add('定位偏移', r.ym, r.day, r.effCode, r.staff, r.store, r.isLeave ? '離站' : '到站', r.timeRaw, r.ts, r.distM,
-                `${r.kind || '打卡'}距登記地址 ${(r.distM / 1000).toFixed(2)} 公里${r.invalidGps ? '（GPS 異常值）' : ''}`, r.branch, r.type, r.planW);
-        });
-        svFarApartPairsCompanyWide().forEach(p => {
-            const a = p.start;
-            if (svIsHeadOfficeText(a.branch, a.office)) return;
-            add('臨時點異地離站', a.ym, a.day, a.staffCode, a.staff, a.store, '到站→離站', a.timeRaw, a.ts, p.distM,
-                `到站與離站 GPS 相距 ${(p.distM / 1000).toFixed(2)} 公里`, a.branch, a.type, p.task);
-        });
-        out.sort((x, y) => (x.ym || '').localeCompare(y.ym || '') || (x.day || 0) - (y.day || 0) || (x.ts || 0) - (y.ts || 0));
-        abnormalSpaceCache = out; abnormalSpaceCacheGen = svDataVersion; abnormalSpaceCacheThr = thrM;
-        return out;
-    }
-    // 套用目前月份／樣態／單位／搜尋條件後的空間性紀錄（統計表、逐筆明細、CSV 共用）
-    function abnormalRowCats(w, cats) {
-        const out = [];
-        if (w.anomalyType && w.anomalyType !== '-' && cats.has(w.anomalyType)) out.push(w.anomalyType);
-        if (w.overlapType && w.overlapType !== '-' && w.overlapType !== '同店誤建' && cats.has(w.overlapType)) out.push(w.overlapType);
-        if (abnormalSatHit(w) && cats.has('衛星訊號異常')) out.push('衛星訊號異常');
-        return out;
-    }
+    function abnormalSpaceAll() { (window.__warStubHits || (window.__warStubHits = {}))["abnormalSpaceAll"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function abnormalRowCats() { (window.__warStubHits || (window.__warStubHits = {}))["abnormalRowCats"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const GPS_AUDIT_THRESHOLDS = [
         { key: 'all', label: `全部偏移 ≥ ${+(ABN_GPS_OFFSET_M / 1000).toFixed(3)} 公里`, m: ABN_GPS_OFFSET_M }, // v407：按鈕文字從 SV_GPS_OFFSET_FAR_M 帶出，改常數即可 // v392：下限跟統計表同一個 ABN_GPS_OFFSET_M，兩個畫面筆數才對得上
         { key: 'km1', label: '≥ 1 公里', m: 1000 },
@@ -12493,25 +12436,11 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     // 出現過 13,000 公里這種值，且那幾列的「打卡地址(GPS)」欄本身就是空的或解析不出來——
     // 屬於「GPS 根本沒定位到」而不是「人跑很遠」。這類列照樣計入筆數（它本身就是要覆核的
     // 狀況），但不納入「最遠一次／平均」計算，否則一列髒值就把整個人的統計洗掉。
-    const GPS_AUDIT_INVALID_M = 100000;
-    // v402：各檢核頁「查看月份」預設＝電腦時間的本月；資料裡沒有本月時退回資料最新月份（months 為新→舊）
     let gpsAuditState = { ym: '', search: '', openStaff: '' };
     // v403：偏移距離門檻全站共用（🚨異常打卡檢核「定位偏移」＋📍GPS偏移檢核同一個設定，任一邊改了另一邊同步；key＝GPS_AUDIT_THRESHOLDS 的 key 或 'custom'，customKm＝手動輸入的公里數）
-    let svGpsThrShared = { thr: 'all', customKm: '' };
-    function svGpsThrInfo() {
-        const S = svGpsThrShared;
-        if (S.thr === 'custom') {
-            const km = parseFloat(S.customKm);
-            if (km > 0) return { m: km * 1000, label: `≥ ${+km.toFixed(3)} 公里（自訂）` };
-        }
-        const t = GPS_AUDIT_THRESHOLDS.find(x => x.key === S.thr) || GPS_AUDIT_THRESHOLDS[0];
-        return { m: t.m, label: t.label };
-    }
-    // 門檻控制列（v423 起只留手動輸入公里欄位，1／3／10 公里快捷鈕已移除），各頁共用同一段 HTML／同一組處理函式
-    let gpsPlanIdxCache = null, gpsAuditRowsCache = null;
+    function svGpsThrInfo() { (window.__warStubHits || (window.__warStubHits = {}))["svGpsThrInfo"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const SV_GPS_MATCH_MS = 1000; // v482：報表列對回工作管理任務的容許差，一律 1 秒（取消沒秒數放寬為 1 分鐘）
     function svGpsDayKey() { (window.__warStubHits || (window.__warStubHits = {}))["svGpsDayKey"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svGpsPlanIndex() { (window.__warStubHits || (window.__warStubHits = {}))["svGpsPlanIndex"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svGpsMatchPlan(r, ix) {
         const code = r.staffCode || svUniqueCodeForName(r.staff) || '';
         const ms = svAnomalyEpochMs(r);
@@ -12530,45 +12459,7 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         });
         return best ? best.w : null;
     }
-    function gpsAuditRows() {
-        const cc = gpsAuditRowsCache;
-        if (cc && cc.ver === svDataVersion && cc.src === checkinAnomalyRows && cc.n === checkinAnomalyRows.length && cc.logs === workLogs) return cc.rows;
-        const roster = abnRoster(), ix = svGpsPlanIndex(), rows = [];
-        checkinAnomalyRows.forEach(r => {
-            if (!abnIsAuditStaff(r, roster)) return; // v299：工作管理無員編後綴＝非正式訪員，主動排除
-            if (svIsHeadOfficeText(r.branch, r.office)) return; // v284：營業處＝總公司一律不列（匯入時已排除，這裡是第二道保險）
-            if (isTempPointStoreName(r.store)) return;
-            const distM = parseErrDistMeters(r.errDist);
-            if (!(distM > 0)) return;
-            let plan = null;
-            if (ix.count) {
-                plan = svGpsMatchPlan(r, ix);
-                if (!plan) return; // ① 對不回工作管理
-                if (/室[內外]點/.test(r.type || plan.type || '')) return; // ② 室內點／室外點
-            }
-            rows.push({
-                ...r,
-                distM,
-                planW: plan, // v407：對回的工作管理任務（供日誌／每日檢視／甘特／路線圖的📍依同一門檻回貼）
-                invalidGps: (!r.coord || distM >= GPS_AUDIT_INVALID_M),
-                isLeave: String(r.kind || '').includes('離站'),
-                effCode: r.staffCode || svUniqueCodeForName(r.staff) || '',
-            });
-        });
-        // v407：任務 → 到站／離站最大偏移公尺數（只建這一次，門檻變動時每個任務只剩一次數字比較）
-        const byPlan = new Map();
-        rows.forEach(g => {
-            if (!g.planW) return;
-            let o = byPlan.get(g.planW);
-            if (!o) byPlan.set(g.planW, o = { a: 0, l: 0 });
-            if (g.isLeave) { if (g.distM > o.l) o.l = g.distM; } else if (g.distM > o.a) o.a = g.distM;
-        });
-        gpsAuditRowsCache = { ver: svDataVersion, src: checkinAnomalyRows, n: checkinAnomalyRows.length, logs: workLogs, rows, byPlan };
-        return rows;
-    }
-    // v407：📍GPS偏移全站同一條規則——到站或離站偏移 ≥ 目前共用門檻（svGpsThrInfo，預設「全部偏移」＝SV_GPS_OFFSET_FAR_M），
-    // 且通過 gpsAuditRows 的過濾（排除臨時點／室內外點、須對回工作管理任務）。業務員日誌、每日檢視、甘特圖、路線圖
-    // 一律讀 w.gpsOffset／gpsArriveFar／gpsLeaveFar，由這裡統一回貼；匯入後與門檻變動時各呼叫一次（O(任務數)，只做數字比較）。
+    function gpsAuditRows() { (window.__warStubHits || (window.__warStubHits = {}))["gpsAuditRows"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     const SV_TRAVEL_SPEED_KMH = 30, SV_TRAVEL_BUFFER_MIN = 1;
     function svTravelNeedPx() { (window.__warStubHits || (window.__warStubHits = {}))["svTravelNeedPx"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svTravelForGap() { (window.__warStubHits || (window.__warStubHits = {}))["svTravelForGap"] = 1; }   // 訪頻追追追瘦身：原功能已刪
@@ -12579,169 +12470,8 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     function showChannelQuotaPage() { (window.__warStubHits || (window.__warStubHits = {}))["showChannelQuotaPage"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function convertFolderSplitByBranch() { (window.__warStubHits || (window.__warStubHits = {}))["convertFolderSplitByBranch"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function handleBranchSplitFiles() { (window.__warStubHits || (window.__warStubHits = {}))["handleBranchSplitFiles"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gsheetGetPwd() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetGetPwd"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gsheetClearPwd() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetClearPwd"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    const GSHEET_SYNC_TARGETS = {
-        supermarket: {
-            tab: '不分級店家',
-            url: 'https://script.google.com/macros/s/AKfycbzaWs1S2HvNaAyKtmsit0NQqEfl2whriGMuvYEv2mJqeERfCLMxtEr5nMonpVfavg0/exec',
-            // v481：比照量販——一次送儀表板手上所有月份，Apps Script 以 mode=month 只取代這些年月；送前先 GET 確認是新版（sync-v2）
-            mode: 'month',
-            guard: 'sync-v2',
-            build: () => gsheetBuildRowsSupermarketAllMonths(),
-        },
-        cvs: {
-            tab: 'CVS訪查情形',
-            url: 'https://script.google.com/macros/s/AKfycbzjmackL6onlIv8KHsaF2s8Aq5inYu1qGQbyksUes_LRc7Dg0GCf9RQKtGrF-BuUdfv6g/exec',
-            // 只送店家等級＝CVS（CVST／F 等其他等級不送）
-            build: () => gsheetBuildRowsCvs(cvsTrackerData.filter(d => String(d.storeLevel || '').trim() === 'CVS')),
-            precheck: () => (channelMonthsCache[0] && currentMonth !== channelMonthsCache[0])
-                ? `目前選的月份是 ${formatYm(currentMonth)}，同步只送「最新 3 個月」。\n請先把「查看月份」切到最新月份 ${formatYm(channelMonthsCache[0])} 再同步。` : '',
-        },
-        // v478：量販→「不分級店家」分頁（跟 Excel「量販通路執行追蹤表」同一張表、同一組欄位）。
-        // v479：一次送「儀表板手上有資料的所有月份」；Apps Script 用 mode=month 只取代這些年月，
-        //       儀表板沒有的月份（例如只上傳了部分月份）雲端原有資料保留，不會被洗掉。
-        // guard：送出前先 GET 確認 Apps Script 是新版（舊版會「清空整張表」，會把其他月份洗掉），確認不到就不送。
-        bulk: {
-            tab: '不分級店家',
-            url: 'https://script.google.com/macros/s/AKfycbyCK4wsEcM0YgrTZIpfU3EA0LzE2dr1yXX8glucl-QWh-AUR7_HPpyUVPTxS6_DJo-W/exec',
-            mode: 'month',
-            guard: 'sync-v2',
-            build: () => gsheetBuildRowsBulkAllMonths(),
-        },
-    };
-
-    // 連鎖超市→「不分級店家」分頁：欄位順序與內容為使用者指定的固定格式（跟「Excel 完整追蹤表」欄位不同：
-    // 前面多年份／月份、沒有「最後訪店人員／最終日」、店家等級在店家名稱之後、1～31 日固定 31 欄）。
-    function gsheetBuildRowsSupermarket() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetBuildRowsSupermarket"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gsheetBuildRowsCvs(list) {
-        const headers = ['營業處', '營業所', '訪員', '店家型態', '店家代碼', '店家名稱', '最後訪店人員', '最終日', '執行達成'];
-        topMonths.forEach(m => headers.push(m));
-        const rows = list.map(d => {
-            let last = '';
-            const mm = String(d.lastVisitDate || '').match(/^(\d{2})\/(\d{2})$/);
-            if (mm) {
-                const ym = topMonths.find(m => m.slice(4, 6) === mm[1]);
-                last = ym ? `${ym.slice(0, 4)}/${mm[1]}/${mm[2]}` : '';
-            }
-            const r = [d.branch, d.office, d.mainStaff, d.type, d.code, d.cleanedName, d.lastVisitStaff || '', last, d.result];
-            topMonths.forEach(m => r.push(d.history[m] || '-'));
-            return r;
-        });
-        return { headers, rows };
-    }
-
-    // 量販→「不分級店家」：欄位＝年份、月份、營業處名稱、營業所/課、主要訪員、店家型態、店家代碼、店家名稱、店家等級、
-    // 訪、巡、缺、督、到、巡補達成、1～31（共 46 欄，與 Excel 同名表完全一致；月份補零成 09）。
-    // 巡補達成照 Excel 公式：量販A≥4、量販B≥3、量販C≥2、系統店A≥2 → 達成，其餘一律「未達」。
-    // ※ 畫面上的巡補判定目前沒有「系統店A」門檻（顯示「-」）；這裡刻意照 Excel 算，讓雲端表格跟 Excel 一致。
-    function gsheetBuildRowsBulk() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetBuildRowsBulk"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gsheetBuildRowsAllMonths() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetBuildRowsAllMonths"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gsheetBuildRowsBulkAllMonths() { return gsheetBuildRowsAllMonths(gsheetBuildRowsBulk); }
-    function gsheetBuildRowsSupermarketAllMonths() { return gsheetBuildRowsAllMonths(gsheetBuildRowsSupermarket); }
-
-    // 送出前先確認 Apps Script 已是新版：新版 doGet 會回「OK sync-v2…」；舊版沒有 doGet，讀到的是錯誤網頁。
-    // 讀不到（網路／權限）一律視為未通過——寧可不送，也不要冒險洗掉整張表。
-    function gsheetCheckGuard() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetCheckGuard"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function gsheetPostOne() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetPostOne"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    async function gsheetSyncAllChannels(btn) {
-        const keys = ['supermarket', 'cvs', 'bulk'].filter(k => GSHEET_SYNC_TARGETS[k]);
-        const savedChannel = currentChannel, savedMonth = currentMonth, wasDirty = overviewBackgroundDirty;
-        const jobs = [];
-        try {
-            for (const key of keys) {
-                const target = GSHEET_SYNC_TARGETS[key], label = CHANNELS[key].label;
-                currentChannel = key; currentMonth = null; // null → 取該通路最新月份
-                rebuildChannelData({ skipSort: true, skipMonthFilterUI: true });
-                if (!cvsTrackerData.length) { jobs.push({ key, label, target, skip: '沒有資料' }); continue; }
-                const err = target.precheck ? target.precheck() : '';
-                if (err) { jobs.push({ key, label, target, skip: err.split('\n')[0] }); continue; }
-                const ym = currentMonth;
-                const built = target.build();
-                if (!built.rows.length) { jobs.push({ key, label, target, skip: '沒有可送出的資料' }); continue; }
-                const mm = built.months && built.months.length ? built.months : null;
-                const scope = mm ? (mm.length > 1 ? `${formatYm(mm[0])}～${formatYm(mm[mm.length - 1])}（${mm.length} 個月）` : formatYm(mm[0]))
-                    : (key === 'cvs' ? '最新 3 個月' : formatYm(ym));
-                jobs.push({ key, label, target, built, csv: gsheetToCsv(built), scope });
-            }
-        } finally {
-            currentChannel = savedChannel; currentMonth = savedMonth;
-            if (!wasDirty) { try { rebuildChannelData(); } catch (e) { console.error(e); } } // 還原目前通路的基底（背景主表資料）
-        }
-        const ready = jobs.filter(j => j.built);
-        if (!ready.length) return alert('三個通路都沒有可同步的資料：\n' + jobs.map(j => `・${j.label}：${j.skip}`).join('\n'));
-        const lines = jobs.map(j => j.built
-            ? `・${j.label}「${j.target.tab}」：${j.scope}，${j.built.rows.length} 筆（${j.target.mode === 'month' ? '只取代這些月份，其他月份保留' : '整張覆寫'}）`
-            : `・${j.label}：略過（${j.skip}）`);
-        if (!confirm(`即將同步到 Google Sheet（不受畫面篩選影響）：\n${lines.join('\n')}\n\n確定要同步嗎？`)) return;
-        const pwd = gsheetGetPwd();
-        if (!pwd) return alert('未輸入密碼，已取消同步。');
-        const oldText = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = '☁️ 同步中…'; }
-        const report = [];
-        try {
-            for (const j of jobs) {
-                if (!j.built) { report.push(`⏭ ${j.label}：略過（${j.skip}）`); continue; }
-                if (j.target.guard && !(await gsheetCheckGuard(j.target, true))) { report.push(`⚠ ${j.label}：Apps Script 不是新版（或讀不到回應），為免洗掉歷史資料未送出`); continue; }
-                const r = await gsheetPostOne(j.target, j.csv, pwd);
-                log('EXPORT', `同步 Google Sheet（三通路）：${j.label} ${j.built.rows.length} 筆`, { channel: j.key, tab: j.target.tab, ok: r.ok, response: r.msg });
-                if (r.badPwd) { gsheetClearPwd(); report.push(`⚠ ${j.label}：密碼不正確，已清除儲存的密碼，其餘通路也不再送出，請重按一次重新輸入`); break; }
-                report.push(r.ok ? `✅ ${j.label}：${j.built.rows.length} 筆　${r.msg}` : `⚠ ${j.label}：${r.msg}`);
-            }
-        } finally {
-            if (btn) { btn.disabled = false; btn.textContent = oldText; }
-        }
-        alert('同步結果：\n' + report.join('\n'));
-    }
-
-    function gsheetToCsv() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetToCsv"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    async function gsheetSyncCurrentChannel(btn) {
-        const target = GSHEET_SYNC_TARGETS[currentChannel];
-        if (!target) return alert('此通路尚未設定 Google Sheet 同步目標。');
-        if (!cvsTrackerData.length) return alert('目前通路沒有可同步的資料。');
-        const label = CHANNELS[currentChannel].label;
-        const errMsg = target.precheck ? target.precheck() : '';
-        if (errMsg) return alert(errMsg);
-        const built = target.build();
-        const n = built.rows.length;
-        if (!n) return alert('依同步條件篩選後沒有可送出的資料。');
-        const csv = gsheetToCsv(built);
-        const mm = (built.months && built.months.length) ? built.months : [currentMonth];
-        const mmText = mm.length > 1 ? `${formatYm(mm[0])}～${formatYm(mm[mm.length - 1])}（${mm.length} 個月）` : formatYm(mm[0]);
-        const confirmMsg = target.mode === 'month'
-            ? `即將把「${label}」${mmText} 共 ${n} 筆（不受目前畫面篩選影響）\n同步到 Google Sheet 分頁「${target.tab}」。\n只會取代該分頁裡這些月份的資料，儀表板沒有的月份會保留，確定要同步嗎？`
-            : `即將把「${label}」共 ${n} 筆（不受目前畫面篩選影響）\n覆寫到 Google Sheet 分頁「${target.tab}」。\n該分頁原有內容會被清空，確定要同步嗎？`;
-        if (!confirm(confirmMsg)) return;
-        const pwd = gsheetGetPwd();
-        if (!pwd) return alert('未輸入密碼，已取消同步。');
-        if (target.guard && !(await gsheetCheckGuard(target))) return;
-        const oldText = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = '☁️ 同步中…'; }
-        try {
-            const res = await fetch(`${target.url}?pwd=${encodeURIComponent(pwd)}${target.mode ? '&mode=' + target.mode : ''}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: csv,
-            });
-            const txt = await res.text();
-            log('EXPORT', `同步 Google Sheet：${label} ${n} 筆`, { channel: currentChannel, tab: target.tab, response: txt.slice(0, 120) });
-            if (/^\s*<(!doctype|html)/i.test(txt)) {
-                return alert('⚠ 伺服器回傳的是網頁（多半是 Google 登入頁或錯誤頁），不是寫入成功訊息，資料大概沒有寫入。\n請檢查 Apps Script 部署：類型＝網頁應用程式、執行身分＝我、存取權＝任何人；改過程式碼要「管理部署→編輯→新版本」重新部署。\n可先用瀏覽器直接開該 /exec 網址，正常會顯示 OK。');
-            }
-            if (!/成功/.test(txt) && /密碼|pwd|password|unauthori[sz]ed|forbidden|denied/i.test(txt)) {
-                gsheetClearPwd();
-                return alert(`⚠ 密碼不正確，已清除這台電腦儲存的密碼。\n請再按一次同步，重新輸入密碼。\n\n伺服器回應：${txt.slice(0, 200)}`);
-            }
-            alert(/成功/.test(txt) ? `✅ 同步完成（${n} 筆）\n${txt}` : `⚠ 伺服器回應：\n${txt.slice(0, 300)}`);
-        } catch (err) {
-            // 讀不到回應（多半是 CORS／登入限制）不代表沒寫入：資料通常已送達
-            log('ERROR', `同步 Google Sheet 無法讀回結果：${err && err.message}`, { channel: currentChannel });
-            alert('資料已送出，但瀏覽器讀不到回應（可能是 Apps Script 部署權限限制）。\n請開啟試算表，看「輔助」分頁 B1 的時間是否更新來確認。');
-        } finally {
-            if (btn) { btn.disabled = false; btn.textContent = oldText; }
-        }
-    }
-
+    function gsheetSyncAllChannels() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetSyncAllChannels"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function gsheetSyncCurrentChannel() { (window.__warStubHits || (window.__warStubHits = {}))["gsheetSyncCurrentChannel"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function exportToCsv() {
         if (lastFiltered.length === 0) {
             return alert("目前篩選條件下沒有可匯出的資料。");
@@ -12755,7 +12485,35 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     }
 
     // 依「主要訪員」分組，整理成一份文字追蹤清單，供 Email / LINE 共用
-    function buildFollowUpText() { (window.__warStubHits || (window.__warStubHits = {}))["buildFollowUpText"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function buildFollowUpText() {
+        const cfg = CHANNELS[currentChannel];
+        const ymLabel = formatYm(topMonths[0]) || (topMonths.length ? topMonths.join(',') : '');
+        const achLabel = msState.achievement.length ? msState.achievement.join('、') : '目前篩選結果';
+
+        // v623：格式照 frmpdke 看板（使用者 2026-12-14）：【標題】→ 摘要 → ── → ▌營業處・所 → 👤 訪員 → • 店名 (代碼)｜最後訪店
+        const byUnit = new Map();
+        lastFiltered.forEach(d => {
+            const u = [d.branch, d.office].filter(Boolean).join('・') || '（未分單位）', s = d.mainStaff || '未指定訪員';
+            if (!byUnit.has(u)) byUnit.set(u, { b: d.branch || '', o: d.office || '', staff: new Map() });
+            const m = byUnit.get(u).staff; if (!m.has(s)) m.set(s, []); m.get(s).push(d);
+        });
+        const bOrder = sortBranchValues([...new Set([...byUnit.values()].map(x => x.b))]);
+        const units = [...byUnit.entries()].sort((a, b) => bOrder.indexOf(a[1].b) - bOrder.indexOf(b[1].b) || zhCompare(a[1].o, b[1].o));
+        const nStaff = units.reduce((s, [, x]) => s + x.staff.size, 0);
+        const scope = [...msState.office, ...(msState.office.length ? [] : msState.branch)].join('、');
+        const lines = [`【${cfg.label}｜${ymLabel}${scope ? '｜' + scope : ''}】${achLabel}`, `共 ${lastFiltered.length} 家　${units.length} 個營業所　${nStaff} 位訪員`, LINE_DIV];
+        units.forEach(([u, x]) => {
+            lines.push('', `▌ ${u}`);
+            [...x.staff.keys()].sort(zhCompare).forEach(s => {
+                lines.push(`👤 ${s}（${x.staff.get(s).length} 家）`);
+                x.staff.get(s).forEach(d => lines.push(`  • ${d.cleanedName || d.name || d.code} (${d.code})${d.lastVisitDate ? '｜最後訪店 ' + d.lastVisitDate : '｜本期未到訪'}`));
+            });
+        });
+        return lines.join('\n');
+    }
+
+    // 把目前篩選結果組成郵件內文格式並開啟預設信箱
+
     // @@模組：工具：畫面截圖／複製／Toast
     /* ---- 純文字複製到剪貼簿共用工具 ----
        LINE 傳送不走 line.me 開外部 App（只能帶一行文字），改成把整份待追蹤名冊複製進剪貼簿，
@@ -13219,14 +12977,19 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     }
 
     // 複製文字到剪貼簿：優先用 Clipboard API，失敗才退回 fallbackCopyText()
+    const LINE_DIV = '─────────────────';   // v623：LINE 文字分隔線（同 frmpdke 看板）
     function _doCopyText(text, btn) {
+        // v623：LINE 一則訊息上限約 1 萬字，超過貼上會被截掉；照樣複製，另提示縮小範圍（不跳視窗）
+        if (text.length > 10000) _showToast(`已複製，但共 ${text.length.toLocaleString('zh-TW')} 字，超過 LINE 一則上限（約 1 萬字），貼上會被截掉。請先縮小範圍（選營業所或訪員）再複製`, 8000);
+        // v624：右上角那排（窄螢幕只剩圖示）閃短字，不然按鈕撐寬會把頁籤擠歪；其他地方照舊
+        const ok = btn && btn.closest && btn.closest('.header-actions') ? '<span class="bi">✅</span><span class="bt">已複製</span>' : '✅ 已複製！可貼到 LINE／郵件';
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text)
-                .then(() => _flashBtn(btn, '✅ 已複製！可貼到 LINE／郵件'))
-                .catch(() => { fallbackCopyText(text); _flashBtn(btn, '✅ 已複製！可貼到 LINE／郵件'); });
+                .then(() => _flashBtn(btn, ok))
+                .catch(() => { fallbackCopyText(text); _flashBtn(btn, ok); });
         } else {
             fallbackCopyText(text);
-            _flashBtn(btn, '✅ 已複製！可貼到 LINE／郵件');
+            _flashBtn(btn, ok);
         }
     }
 
@@ -13240,6 +13003,41 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
         _doCopyText(text, btn);
     }
 
+    // v624 右上角「💬 LINE／✂️ LINE精簡」：依目前畫面找對應的文字。畫面鍵＝svPageKey（整頁畫面），沒有整頁畫面且主畫面顯示中＝'main'。
+    // 其他畫面要有 LINE 就在這裡登記 { full, brief }（訪頻追追追由雲端段登記 overview）；沒登記的畫面兩顆都不顯示
+    const SV_LINE = { main: { full: b => exportToLine(b), brief: b => exportToLineBrief(b) },
+        // v625 訪頻追追追：未達店家清單（訪頻追追追的雲端段另外覆寫成「統計數字＋未達店家」）
+        overview: { full: b => { if (!overviewMonth) return; const ym = String(overviewMonth);
+            _doCopyText([`【訪頻追追追｜${ym.slice(0, 4)}/${ym.slice(4)}｜${overviewScope === 'main' ? '主要通路' : '全部店家'}】`, LINE_DIV, ...ovUndoneText(getOverviewChannelData(overviewMonth), svOvUndonePath())].join('\n'), b); } } };
+    function svLinePage() {
+        if (svPageKey) return svPageKey;
+        const mc = document.getElementById('main-container');
+        return mc && !mc.classList.contains('hidden') ? 'main' : '';
+    }
+    function svLineCopy(btn, brief) { const p = SV_LINE[svLinePage()], f = p && p[brief ? 'brief' : 'full']; if (f) f(btn); }
+    function svLineSync() { const p = SV_LINE[svLinePage()]; document.querySelectorAll('[data-line]').forEach(b => { b.style.display = p && p[b.dataset.line] ? '' : 'none'; }); }
+
+    // v623「✂️ LINE精簡」（照 frmpdke 看板）：只有統計數字、不列店名＝畫面上的卡片（本範圍＋下一層每個單位一段），回報進度用
+    function exportToLineBrief(btn) {
+        const rows = mainCardLastRows;
+        if (!rows.length) return alert('目前範圍沒有店家。');
+        const cfg = CHANNELS[currentChannel], metrics = getAllAchievementMetrics(currentChannel), cg = mainCardGroups(rows);
+        const ymLabel = formatYm(topMonths[0]) || '';
+        const scopeName = msState.staff[0] || msState.office[0] || msState.branch[0] || '全部營業處';
+        const pct = (n, t) => { if (!t) return ''; const v = n / t * 100; return n > 0 && v < 0.5 ? '<1%' : `${Math.round(v)}%`; };   // 同卡片
+        const unit = (name, sub) => {
+            const m = computeMetricCounts(sub, metrics), out = [`▌ ${name}　店數 ${sub.length}`];
+            m.pairs.forEach(p => out.push(`  • ${p.doneLabel} ${p.doneCount}（${pct(p.doneCount, sub.length)}）／${p.undoneLabel} ${p.undoneCount}（${pct(p.undoneCount, sub.length)}）`));
+            const ex = m.extras.filter(e => e.count > 0).map(e => `${e.label} ${e.count}`);
+            if (ex.length) out.push(`     └ ${ex.join('、')}`);
+            return out;
+        };
+        const lines = [`【${cfg.label}｜${ymLabel}】${scopeName} 執行摘要`, LINE_DIV, ...unit(scopeName, rows)];
+        cg.groups.forEach(g => lines.push('', ...unit(g.name, g.rows)));
+        log('EXPORT', `複製 LINE 精簡（${cfg.label}・${scopeName}）`, { channel: currentChannel });
+        _doCopyText(lines.join('\n'), btn);
+    }
+
     /* ============================================================
        🗂️ 依「營業處」拆分小工具 結束
        ============================================================ */
@@ -13247,6 +13045,8 @@ const APP_BUILD = { war: 1, ver: 'v622', time: '2026-12-10 10:00' };
     /* 📊 訪頻追追追：跨通路緊湊表格，每個通路的所有達成狀態全列出（非只挑一項代表）。
        所有數字（營業處／通路／達成狀態）皆為超連結篩選器，點下去立刻跳轉套用。 */
 
+    // @@模組：匯出報表引擎 ABX
+// ===== v291：移植「打卡異常檢核工具」V19 匯出對話框（勾樣態／處→所→人勾選樹／份數／PDF 或 HTML／ZIP）。資料改接檢核頁目前月份 =====
 const ABX=(()=>{
 
 const $=id=>document.getElementById(id),nm=s=>String(s??'').replace(/-\d+$/,''),ofs=o=>{const t=String(o??'').replace(/營業所$/,'');return t||String(o??'')};
@@ -13618,7 +13418,10 @@ function tMode(on){const q=s=>document.querySelector('#abx-xd '+s);
  [$('abx-xtm'),q('input[name=abxm]').closest('.xsec'),q('input[name=abxt]').closest('.xsec'),$('abx-xk'),$('abx-xsort')].forEach(e=>{if(e)e.style.display=on?'none':''});
  document.querySelectorAll('#abx-xd .xmain>*').forEach(e=>{e.style.display=(e.id==='abx-tb')===on?'':'none'});
  q('input[name=abxf][value=pdf]+span').textContent=on?'PDF（開列印視窗）':'PDF'}
-const DSP={overview:()=>{const w=document.querySelector('.ovb-wrap');return w&&w.offsetParent&&window.svOvbTable?[window.svOvbTable()]:null}}; /* v457：資料集登錄表。頁面能直接給出「名稱＋說明＋aoa」就登錄在這，優先於掃描畫面 <table> */
+const DSP={overview:()=>{const w=document.querySelector('.ovb-wrap'),T=w&&w.offsetParent&&window.svOvbTable?[window.svOvbTable()]:tScan('overview');
+ /* v625：不管看哪個頁籤，都多一張「未達店家」（使用者 2026-12-15：只有數字不知道是哪些店）；範圍＝svOvUndonePath（訪頻追追追＝選的範圍，儀表板＝全部） */
+ if(typeof ovUndoneTable==='function'&&overviewMonth){const u=ovUndoneTable(getOverviewChannelData(overviewMonth),svOvUndonePath(),overviewMonth);if(u.aoa.length>1)T.unshift(u)}
+ return T}}; /* v457：資料集登錄表。頁面能直接給出「名稱＋說明＋aoa」就登錄在這，優先於掃描畫面 <table> */
 function openTbl(c){const dsp=DSP[c]&&DSP[c](),tabs=dsp&&dsp.length?dsp:tScan(c);if(!tabs.length&&!(NAT[c]&&NAT[c]().length)){alert('目前畫面沒有可匯出的表格'+'（資料尚未載入，或此頁只有圖表）'+'。');return}
  ensure();pipe();TB={c,label:TL[c]||'畫面',tabs,sel:new Set(tabs.map((_,i)=>i))};tMode(true);setF(['xlsx']);natUi(c);
  $('abx-xd').querySelector('h2').textContent='匯出報表｜'+TB.label;$('abx-anon').value=svAnonOn?svAnonMode:'off';tList();$('abx-xd').style.display='flex';tSum()}
@@ -13750,7 +13553,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('abx-xd').style.d
 
 /*TEST*/
 return{open,openTbl,entry,css:()=>DLG_CSS}})();
-    function svExportOpen() { (window.__warStubHits || (window.__warStubHits = {}))["svExportOpen"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+function abxOpen(k){ABX.open(k)}
+function svExportOpen(){ABX.entry()}
+
     // @@模組：系統紀錄檢視
     // 找出「必要欄位」缺失的情況（不含可容忍缺欄，如狀態/通路，因為有備援邏輯）
     function getCriticalMissing() {
@@ -14177,8 +13982,104 @@ return{open,openTbl,entry,css:()=>DLG_CSS}})();
         return `${row.year}${String(row.month).padStart(2, '0')}`;
     }
 
+    // @@模組：匯出：人名去識別化
+/* ===== 去識別化核心 DEID（DEID_CORE v6（v5：值開頭的星號（離職人員，*姓名-員編、＊姓名）先拿掉再判斷——v4 以前整格原樣輸出，真名真員編外洩；v6：使用者「不用保留星號、重要的是在職的人」→ 輸出不再保留星號；v2：全文掃描只換已知員編、可重複套用；v3 已作廢；v4：代號名字改 6 碼，保證不撞名）；四個工具共用同一段，修改任何一處都要四個工具同步，並確認同一人在各工具代號相同） =====
+   訪員＝「姓名-純數字員編」（使用者定義；與儀表板 isStaffCode 一致），其餘一律非訪員。
+   模式 ext（交給外部）：訪員→「訪員＋假員編後 6 碼-假員編」（v4：原為末三碼，只有 1,000 種、368 人就有 48 組撞名，儀表板依姓名對員編的功能〔店家歸屬等〕會對錯人；改 6 碼後名字與假員編一對一，一定不撞）（假員編＝9 開頭 7 碼，由 SALT＋真員編雜湊，碰撞依員編排序遞補）；
+     沒有員編的人（主管等）→「人員＋三碼」（由 SALT＋完整姓名雜湊，碰撞遞補；刻意不加 -數字，以免被判成訪員）；客戶聯絡人→「聯絡人＋三碼」。
+   模式 inner（內部閱讀）：姓名保留頭尾、中間每字換○（間隔號保留）；員編數字反轉；沒有員編的人遮蔽後同名→名字後加 A、B…區分。
+   組織帳號、共用帳號、所碼（純數字無姓名）一律不變。姓名後綴不是純數字（王小明-主任）→只換姓名、保留後綴。 */
+const DEID=(()=>{
+ const SALT='deid-supervision-v1'; // ⚠️ 改了所有代號都會變、與舊產出對不起來
+ const cyrb53=(str,seed=0)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)};
+ const ORG_RE=/營業|處|所|課|部|帳號|督導|專用|公司|事業|行銷|中心|小組|共用|訪客|系統|管理員|門市|店/;
+ const SEP_RE=/[·．・‧\s]/;
+ const NAME_CODE=/^([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z·．・‧ ]{0,19})-(\d+)$/;
+ const BARE=/^(?:[\u4e00-\u9fff]{2,4}|[\u4e00-\u9fff]{1,10}[·．・‧][\u4e00-\u9fff·．・‧]{1,14})$/;
+ const KEEP_CONTACT=new Set(['','-','N','1','2','01','A001','訪員']);
+ const pad=(n,l)=>String(n).padStart(l,'0');
+ function classify(v){const s=String(v??'').trim();if(!s)return{k:'empty'};
+  let m=NAME_CODE.exec(s);if(m&&!ORG_RE.test(m[1]))return{k:'nc',name:m[1].trim(),code:m[2]};
+  if(/^\d+$/.test(s))return{k:'num'};
+  m=/^(.+?)-(.+)$/.exec(s);if(m&&BARE.test(m[1])&&!ORG_RE.test(m[1])&&!/^\d+$/.test(m[2]))return{k:'nsfx',name:m[1],sfx:m[2]};
+  if(BARE.test(s)&&!ORG_RE.test(s))return{k:'name',name:s};
+  if(/^[^@\s]+@[^@\s]+$/.test(s))return{k:'mail',lp:s.split('@')[0]};
+  return{k:'other'}}
+ function maskName(n){const ch=[...String(n)],idx=ch.map((c,i)=>SEP_RE.test(c)?-1:i).filter(i=>i>=0);if(idx.length<=1)return'○';
+  if(idx.length===2)return ch.map((c,i)=>i===idx[1]?'○':c).join('');const f=idx[0],l=idx[idx.length-1];return ch.map((c,i)=>(i===f||i===l||SEP_RE.test(c))?c:'○').join('')}
+ const revCode=c=>[...String(c)].reverse().join('');
+ /* reg：{ codes:Set<真員編>, vnames:Map<訪員姓名, Map<員編,次數>>, bare:Set<沒有員編的姓名> } */
+ function make(mode,reg){const inner=mode==='inner',P=new Map(),used=new Set();
+  const addCode=code=>{if(P.has(code))return P.get(code);let pc;if(inner)pc=revCode(code);else{let k=0;do{pc='9'+pad(cyrb53(SALT+'|code|'+code+'|'+k++)%1000000,6)}while(used.has(pc));used.add(pc)}P.set(code,pc);return pc};
+  [...reg.codes].sort().forEach(addCode);
+  const codeOut=c=>addCode(String(c));
+  const ncOut=(n,c)=>{const pc=codeOut(c);return inner?maskName(n)+'-'+pc:'訪員'+pc.slice(1)+'-'+pc};
+  // 沒有員編的人
+  const bareMap=new Map();
+  if(inner){const g=new Map();reg.bare.forEach(n=>{const k=maskName(n);(g.get(k)||g.set(k,[]).get(k)).push(n)});
+   g.forEach(L=>{if(L.length<2){bareMap.set(L[0],maskName(L[0]));return}L.sort((a,b)=>cyrb53(SALT+'|tag|'+a)-cyrb53(SALT+'|tag|'+b)||(a<b?-1:1)).forEach((n,i)=>bareMap.set(n,maskName(n)+String.fromCharCode(65+i%26)+(i>=26?Math.floor(i/26):'')))})}
+  else{const usedN=new Set();[...reg.bare].sort((a,b)=>cyrb53(SALT+'|bare|'+a)-cyrb53(SALT+'|bare|'+b)||(a<b?-1:1)).forEach(n=>{let x=cyrb53(SALT+'|bare|'+n)%1000,w=3;while(usedN.has(w+':'+x)){x++;if(x>=Math.pow(10,w)){w++;x=0}}usedN.add(w+':'+x);bareMap.set(n,'人員'+pad(x,w))})}
+  const bareOut=n=>{if(!bareMap.has(n)){if(inner)bareMap.set(n,maskName(n));else{let x=cyrb53(SALT+'|bare|'+n)%1000;const taken=new Set(bareMap.values());while(taken.has('人員'+pad(x,3)))x=(x+1)%1000;bareMap.set(n,'人員'+pad(x,3))}}return bareMap.get(n)};
+  const bestCode=n=>{const m=reg.vnames.get(n);return m?[...m.entries()].sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1))[0][0]:null};
+  // 自由文字中的訪員姓名（沒帶員編）→ 訪員代號名（外部）／遮蔽名（內部）
+  const vnameOut=n=>{const c=bestCode(n);return inner?maskName(n):'訪員'+codeOut(c).slice(1)};
+  const contact=v=>{const s=String(v??'').trim();if(KEEP_CONTACT.has(s)||/^[A-Z0-9\-]{1,6}$/i.test(s))return s;if(inner)return/^[\u4e00-\u9fffA-Za-z·．・‧\s]{1,20}$/.test(s)?maskName(s):s;return'聯絡人'+(100+cyrb53(SALT+'|ct|'+s)%900)};
+  const mailOut=(t,lp)=>(reg.codes.has(lp)||P.has(lp)?codeOut(lp):'user'+(cyrb53(SALT+'|acc|'+t)%100000))+'@sample.test';
+  // 人名欄位的值
+  const STAR=/^([*＊]+)\s*/;
+  const person=v=>{const s=String(v??''),t=s.trim();if(!t)return s;const sm=STAR.exec(t);if(sm){const rest=t.slice(sm[0].length);return rest?person(rest):s}const k=classify(t);
+   if(k.k==='nc')return ncOut(k.name,k.code);
+   if(k.k==='num')return(t.length>=5&&(reg.codes.has(t)||P.has(t)))?codeOut(t):s;
+   if(k.k==='nsfx')return bareOut(k.name)+'-'+k.sfx;
+   if(k.k==='name')return bareOut(k.name);
+   if(k.k==='mail')return mailOut(t,k.lp);
+   return s};
+  const code=v=>{const t=String(v??'').trim();return(/^\d{5,}$/.test(t)&&(reg.codes.has(t)||P.has(t)))?codeOut(t):v};
+  // 全文掃描：「姓名-員編」（姓名取已知訪員名，否則取 - 前最多 3 字）＋已知姓名（3 字以上）
+  const vkeys=[...reg.vnames.keys()].filter(n=>[...n].length>=3),bkeys=[...reg.bare].filter(n=>[...n].length>=3&&!reg.vnames.has(n));
+  const allKeys=vkeys.concat(bkeys).sort((a,b)=>b.length-a.length);
+  const nameRe=allKeys.length?new RegExp(allKeys.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'):null;
+  const text=s=>{if(s==null)return s;let x=String(s);if(!x)return x;
+   x=x.replace(/([\u4e00-\u9fffA-Za-z·．・‧]{1,20})-(\d{5,})/g,(m,pre,c,off,str)=>{
+    // v2：只換「已知員編」；前一字是○（已遮蔽過的內部閱讀名）不再處理，確保重複套用不會二次反轉
+    if(!(reg.codes.has(c)||P.has(c))||(off>0&&str[off-1]==='○')||ORG_RE.test(pre.slice(-3)))return m;
+    const kn=[...reg.vnames.keys()].filter(n=>pre.endsWith(n)).sort((a,b)=>b.length-a.length)[0];const nm=kn||[...pre].slice(-3).join('');
+    return pre.slice(0,pre.length-nm.length)+ncOut(nm,c)});
+   return nameRe?x.replace(nameRe,m=>reg.vnames.has(m)?vnameOut(m):bareOut(m)):x};
+  // 任意儲存格（不知道欄位類型時）：整格是姓名-員編／已知姓名／已知員編就整格換，否則全文掃描
+  const any=v=>{if(typeof v!=='string')return(typeof v==='number'&&String(v).length>=5&&reg.codes.has(String(v)))?codeOut(String(v)):v;
+   {const sm=/^([*＊]+)\s*/.exec(v.trim());if(sm){const rest=v.trim().slice(sm[0].length);return rest?any(rest):v}}
+   const t=v.trim(),k=classify(t);if(k.k==='nc')return ncOut(k.name,k.code);
+   if(k.k==='name'&&(reg.bare.has(k.name)||reg.vnames.has(k.name)))return reg.vnames.has(k.name)?vnameOut(k.name):bareOut(k.name);
+   if(k.k==='nsfx'&&(reg.bare.has(k.name)||reg.vnames.has(k.name)))return bareOut(k.name)+'-'+k.sfx;
+   if(k.k==='num'&&t.length>=5&&reg.codes.has(t))return codeOut(t);
+   return text(v)};
+  const deep=o=>{if(typeof o==='string'||typeof o==='number')return any(o);if(Array.isArray(o))return o.map(deep);
+   if(o&&typeof o==='object'&&Object.getPrototypeOf(o)===Object.prototype){const r={};for(const k in o)r[k]=deep(o[k]);return r}return o};
+  return{mode,inner,P,codeOut,ncOut,bareOut,bareMap,vnameOut,contact,person,code,text,any,deep,bestCode}}
+ /* 收集登錄：把一個值（人名欄位）記進 reg */
+ function newReg(){return{codes:new Set(),vnames:new Map(),bare:new Set()}}
+ function note(reg,v,isPersonCol){const k=classify(String(v??'').trim().replace(/^[*＊]+\s*/,''));
+  if(k.k==='nc'){reg.codes.add(k.code);const m=reg.vnames.get(k.name)||new Map();m.set(k.code,(m.get(k.code)||0)+1);reg.vnames.set(k.name,m)}
+  else if(isPersonCol&&(k.k==='name'||k.k==='nsfx'))reg.bare.add(k.name)}
+ return{SALT,cyrb53,classify,maskName,revCode,make,newReg,note,ORG_RE,NAME_CODE,BARE,SEP_RE}})();
+/* ===== 去識別化核心 DEID 結束 ===== */
+
+    // ── v450（備忘 57）人名去識別化：匯出（Excel／CSV／HTML／PDF／列印）共用的唯一出口 ──
+    // 一個全站開關 svAnonOn（「📤 匯出」選單的「🕶️ 去識別化」、匯出報表對話框的核取方塊同一個；記在 localStorage）。
+    // 開啟後，所有「匯出」都在寫檔前把人名換成固定代號（同一人永遠同一個代號，例如「訪員001」），員編一併遮蔽：
+    //   Excel＝XLSX.writeFile 包裝（svAnonWorkbook）｜CSV／HTML／純文字下載＝svDownloadBlob（svAnonCsvText／svAnonText）｜
+    //   匯出報表引擎 ABX 的 HTML／PDF＝xGo 前對資料遮蔽（svAnonData）＋HTML 字串與 PDF 畫字兩道保險｜
+    //   訪員報表（畫面／存為 HTML／ZIP）＝產生時遮蔽｜瀏覽器列印／另存 PDF＝beforeprint 暫時換字、afterprint 還原。
+    // 失敗一律「中止匯出」而不是照原樣匯出（寧可匯不出來，也不能漏真名）。
+    // 不遮蔽：另存靜態HTML（備忘 53，要能還原）、xlsx→CSV／依營業處拆分（來源檔轉檔）、勞逸比產能範本（要再匯入）、Google Sheet 同步。
+    // v576 起畫面、截圖、複製到剪貼簿也遮（見本模組最後「畫面也遮」）。
+    // 兩種方式（v452）：code＝代號（訪員001…，同一人固定同一代號，跨檔案對得起來）｜mask＝○遮蔽（王小明→王○明、王明→王○、歐陽小明→歐○○明；員編同規則，1410100→1○○○○○0）。
+    // ○遮蔽只留頭尾，不同人可能遮成一樣（王小明／王大明都是王○明），所以無法分辨是否同一人；要保留「同一人」關係請用代號。
     const SV_ANON_LS = 'sv-anon-export-v1', SV_ANON_MODE_LS = 'sv-anon-mode-v1';
     let svAnonOn = false, svAnonMode = 'code';
+    try { svAnonOn = localStorage.getItem(SV_ANON_LS) === '1'; svAnonMode = localStorage.getItem(SV_ANON_MODE_LS) === 'mask' ? 'mask' : 'code'; } catch (e) { /* 無痕視窗等：預設關 */ }
     const SV_ANON_MODE_NAME = { code: '交給外部（訪員601511-9601511）', mask: '內部閱讀（王○明、員編反轉）' }; // v492：值沿用 code／mask
     // mode：'off'｜'code'｜'mask'
     function svAnonSet(mode) {
@@ -14189,8 +14090,57 @@ return{open,openTbl,entry,css:()=>DLG_CSS}})();
         svAnonSyncUi();
         log('APP', svAnonOn ? '已開啟匯出「人名去識別化」：' + SV_ANON_MODE_NAME[svAnonMode] + '（Excel／CSV／HTML／PDF／列印）' : '已關閉匯出「人名去識別化」');
     }
-    function svAnonSyncUi() { (window.__warStubHits || (window.__warStubHits = {}))["svAnonSyncUi"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svAnonRegistry() { (window.__warStubHits || (window.__warStubHits = {}))["svAnonRegistry"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function svAnonPick(mode) {
+        svAnonSet(mode);
+        _showToast(svAnonOn ? '🕶️ 人名去識別化已開啟（' + SV_ANON_MODE_NAME[svAnonMode] + '）：畫面、複製與匯出的人名都已遮蔽' : '🕶️ 人名去識別化已關閉：畫面與匯出恢復真實姓名', 3500);
+    }
+    function svAnonSyncUi() {
+        const cur = svAnonOn ? svAnonMode : 'off';
+        document.querySelectorAll('#sv-anon-seg button').forEach(b => { const on = b.dataset.m === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        const hs = document.getElementById('header-export-summary'); if (hs) { hs.classList.toggle('anon-on', svAnonOn); const bi = hs.querySelector('.bi'); if (bi) bi.textContent = svAnonOn ? '🕶️' : '📤'; }
+        const c = document.getElementById('abx-anon'); if (c) c.value = cur;
+        let p = document.getElementById('sv-anon-pill');
+        if (svAnonOn && !p) {
+            p = document.createElement('button'); p.type = 'button'; p.id = 'sv-anon-pill';
+            p.onclick = () => svAnonPick('off'); document.body.appendChild(p);
+        }
+        if (p) { p.style.display = svAnonOn ? '' : 'none'; p.textContent = '🕶️ 人名已遮蔽：' + (svAnonMode === 'mask' ? '內部閱讀' : '交給外部') + '（點此關閉）'; p.title = '開啟中：畫面、複製的文字、Excel／CSV／HTML／PDF／列印的人名都會被遮蔽。點一下關閉，恢復真實姓名。'; }
+        svAnonScreenSync();   // v576：畫面也遮
+    }
+
+    // v492：登錄＋轉換改用共用核心 DEID（見本模組開頭）。登錄來源與 v450 相同；有員編者以「姓名-員編」登錄（訪員），其餘以人名欄位登錄（沒有員編的人）。
+    let svAnonRegCache = null, svAnonRegKey = '';
+    const SV_ANON_CODE_HDR = /員編|員工編號|人員編號|工號|staffCode|bizStaffCode/i;
+    function svAnonRegistry() {
+        let packKey = ''; try { packKey = S.pack ? (S.pack.createdAt || '') + '/' + (S.pack.offices || []).length : ''; } catch (e) {}
+        const key = [svAnonMode, svDataVersion, packKey, workLogs.length, rawCustomerAll.length, checkinAnomalyRows.length, cardTimeRows.length, leaveRows.length, celiStoreList.length, tradRows.length].join('|');
+        if (svAnonRegCache && svAnonRegKey === key) return svAnonRegCache;
+        const reg = DEID.newReg();
+        const add = (rawName, rawCode) => {
+            const name = String(rawName == null ? '' : rawName).replace(/[*＊]/g, '').trim(), code = String(rawCode == null ? '' : rawCode).trim();
+            if (!name) return;
+            if (code && isStaffCode(code) && !/-\s*\d+$/.test(name)) DEID.note(reg, name + '-' + code, true);
+            else DEID.note(reg, name, true);
+        };
+        for (const w of workLogs) { add(w.bizStaff, w.bizStaffCode); add(w.staff, ''); }
+        for (const r of rawCustomerAll) add(r.staff, '');
+        for (const r of checkinAnomalyRows) add(r.staff, r.staffCode);
+        for (const r of cardTimeRows) add(r.name, r.code);
+        for (const r of leaveRows) { add(r.name, r.code); add(r.filer, ''); }
+        for (const r of celiStoreList) add(r['主要訪員'], '');
+        for (const r of tradRows) add(r['主要訪員'], '');
+        // v545：店家分配頁籤的資料物件（負責人、店的負責人）也登錄，保險起見——正常情況同一批人已在工作管理裡
+        try { if (S.pack) { (S.pack.offices || []).forEach(o => (o.staff || []).forEach(x => add(x.name, x.code))); const sc = (S.pack.storeCols || []).indexOf('sCode'), sn = (S.pack.storeCols || []).indexOf('sName'); if (sc >= 0 && sn >= 0) (S.pack.stores || []).forEach(r => add(r[sn], r[sc])); } } catch (e) { /* 分配頁籤還沒開過 */ }
+        const A = DEID.make(svAnonMode === 'mask' ? 'inner' : 'ext', reg);
+        // 兩字姓名（核心全文掃描只處理三字以上）：前後不接中文字時才換，避免誤傷一般詞彙
+        const two = [...new Set([...reg.vnames.keys(), ...reg.bare])].filter(n => [...n].length === 2);
+        const twoRe = two.length ? new RegExp('(^|[^\\u4e00-\\u9fff])(' + two.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\u4e00-\\u9fff])', 'g') : null;
+        svAnonRegCache = { A, reg, twoRe, persons: reg.codes.size + reg.bare.size };
+        svAnonRegKey = key;
+        return svAnonRegCache;
+    }
+    // 文字遮蔽：整格是「姓名-員編」或已知姓名就整格換，否則全文掃描（姓名-員編、三字以上已知姓名）＋兩字姓名＋「員編：」標籤數字；
+    // loose＝true（檔名／標題）：任何已知員編數字串都換。
     function svAnonText(s, loose) {
         if (typeof s !== 'string' || s.length < 2) return s;
         const R = svAnonRegistry(), A = R.A;
@@ -14208,8 +14158,49 @@ return{open,openTbl,entry,css:()=>DLG_CSS}})();
             .replace(/\b(title|alt)="([^"]*)"/g, (m, k, v) => k + '="' + svAnonText(v) + '"');
     }
     // 表格儲存格：員編欄整格是員編時直接換代號，其餘走文字遮蔽。
-    function svAnonCsvText() { (window.__warStubHits || (window.__warStubHits = {}))["svAnonCsvText"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function svAnonObj() { (window.__warStubHits || (window.__warStubHits = {}))["svAnonObj"] = 1; }   // 訪頻追追追瘦身：原功能已刪
+    function svAnonCell(v, codeCol) {
+        if (typeof v !== 'string' || !v) return v;
+        if (codeCol && /^\d{5,}$/.test(v)) { const R = svAnonRegistry(); if (R.reg.codes.has(v)) return R.A.codeOut(v); }
+        return svAnonText(v);
+    }
+    function svAnonCsvText(text) {
+        const codeCols = new Set();
+        return parseCSVText(String(text).replace(/^﻿/, '')).map(r => {
+            r.forEach((c, j) => { if (c.length <= 14 && SV_ANON_CODE_HDR.test(c)) codeCols.add(j); });
+            return r.map((c, j) => svCsvCell(svAnonCell(c, codeCols.has(j)))).join(',');
+        }).join('\r\n');
+    }
+    function svAnonWorkbook(wb) {
+        const names = wb.SheetNames.map(nm => svAnonText(nm, true));
+        const sheets = {};
+        wb.SheetNames.forEach((nm, k) => {
+            const ws = wb.Sheets[nm];
+            const codeCols = new Set(), keys = Object.keys(ws).filter(a => a[0] !== '!');
+            const colOf = a => a.replace(/\d+$/, '');
+            keys.forEach(a => { const c = ws[a]; if (c && c.t === 's' && typeof c.v === 'string' && c.v.length <= 14 && SV_ANON_CODE_HDR.test(c.v)) codeCols.add(colOf(a)); });
+            keys.forEach(a => {
+                const c = ws[a];
+                if (!c || c.t !== 's' || typeof c.v !== 'string') return;
+                const nv = svAnonCell(c.v, codeCols.has(colOf(a)));
+                if (nv !== c.v) { c.v = nv; if (c.w != null) c.w = nv; delete c.r; delete c.h; }
+            });
+            if (ws['!data']) throw new Error('不支援 dense 格式的活頁簿');
+            sheets[names[k]] = ws;
+        });
+        wb.SheetNames = names; wb.Sheets = sheets;
+        return wb;
+    }
+    // 巢狀物件遮蔽（只動字串、不改原物件；depth 之外的層級原樣保留）
+    function svAnonObj(v, depth) {
+        if (typeof v === 'string') return svAnonText(v);
+        if (!v || depth <= 0 || typeof v !== 'object') return v;
+        if (Array.isArray(v)) return v.map(x => svAnonObj(x, depth - 1));
+        const pr = Object.getPrototypeOf(v);
+        if (pr !== Object.prototype && pr !== null) return v;
+        const o = {}; for (const k in v) o[k] = svAnonObj(v[k], depth - 1);
+        return o;
+    }
+    // 匯出報表引擎 ABX：xData(g) 算完（分母、排序都用真名算）之後，再把會輸出的欄位遮蔽。
     function svAnonData(d) {
         const t = s => svAnonText(s);
         d.short = svAnonText(d.short, true); d.scope = t(d.scope); d.sortNote = t(d.sortNote);
@@ -14219,6 +14210,240 @@ return{open,openTbl,entry,css:()=>DLG_CSS}})();
         return d;
     }
     // Excel：包住 XLSX.writeFile（SheetJS 在頁首載入；離線載入失敗時沒有 XLSX，也就沒有 Excel 匯出可包）
+    (function svAnonInstallXlsx() {
+        if (typeof XLSX === 'undefined' || !XLSX.writeFile || XLSX.writeFile.__svAnon) return;
+        const orig = XLSX.writeFile;
+        const wrapped = function (wb, filename, opts) {
+            if (svAnonOn) {
+                try { wb = svAnonWorkbook(wb); filename = svAnonText(filename, true); }
+                catch (e) { console.error(e); alert('人名去識別化失敗，已中止匯出（不會輸出真實姓名）：' + (e && e.message || e)); return; }
+            }
+            return orig.call(this, wb, filename, opts);
+        };
+        wrapped.__svAnon = true;
+        wrapped.__orig = orig; // v545：要再匯入別的系統的檔（業務王匯入檔）走原本的 writeFile，不遮蔽
+        XLSX.writeFile = wrapped;
+    })();
+    // v545：開新分頁的報表（店家分配的調整前後、調整報告／通知、綜合所規劃結論）——開啟中就先遮蔽整份 HTML；失敗回傳 null，呼叫端中止
+    function svAnonPage(h) {
+        if (!svAnonOn) return h;
+        try { return svAnonHtml(h); }
+        catch (e) { console.error(e); alert('人名去識別化失敗，已中止匯出（不會輸出真實姓名）：' + (e && e.message || e)); return null; }
+    }
+    // v576：畫面也遮（使用者 2026-11-24：去營業單位上課，畫面上的真名很尷尬）。同一顆開關，開啟中：畫面文字（表格、卡片、日誌、SVG 圖表）、
+    // 滑鼠提示（title／aria-label／placeholder）、下拉選單、地圖資訊窗都換成同一套代號／○遮蔽；之後重畫的內容由 MutationObserver 在畫上螢幕前補遮
+    //（觀察器回呼是微任務，瀏覽器還沒繪製）。只換畫面上的字，資料不動：搜尋、篩選、點人名跳頁照常用真名運作。關閉或換模式時還原成真名再重遮。
+    // 列印／另存 PDF 直接印畫面，畫面已遮，所以 v450 的「列印期間暫時換字」拿掉。輸入框裡使用者自己打的字不換（換了搜尋會找不到）。
+    const SV_ANON_ATTRS = ['title', 'aria-label', 'placeholder'];
+    let svAnonScrSwaps = [], svAnonScrObs = null, svAnonScrMode = '';
+    const svAnonSkipEl = el => !el || /^(SCRIPT|STYLE|TEXTAREA|NOSCRIPT)$/.test(el.nodeName);
+    const svAnonMayHit = t => /[一-鿿]|\d{5,}/.test(t);   // 純英數短字（數字、百分比）不必掃
+    function svAnonScrText(nd) {
+        const t = nd.nodeValue;
+        if (!t || t.length < 2 || svAnonSkipEl(nd.parentNode) || !svAnonMayHit(t)) return;
+        const m = svAnonText(t);
+        if (m !== t) { svAnonScrSwaps.push([nd, null, t, m]); nd.nodeValue = m; }
+    }
+    function svAnonScrAttrs(el) {
+        for (const a of SV_ANON_ATTRS) {
+            const v = el.getAttribute(a);
+            if (!v || v.length < 2 || !svAnonMayHit(v)) continue;
+            const m = svAnonText(v);
+            if (m !== v) { svAnonScrSwaps.push([el, a, v, m]); el.setAttribute(a, m); }
+        }
+    }
+    function svAnonScrNode(root) {
+        if (root.nodeType === 3) return svAnonScrText(root);
+        if (root.nodeType !== 1 || svAnonSkipEl(root)) return;
+        svAnonScrAttrs(root);
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+            { acceptNode: n => (n.nodeType === 1 && svAnonSkipEl(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+        let n; while ((n = w.nextNode())) { if (n.nodeType === 3) svAnonScrText(n); else svAnonScrAttrs(n); }
+    }
+    function svAnonScrRecords(recs) {
+        for (const r of recs) {
+            if (r.type === 'childList') r.addedNodes.forEach(svAnonScrNode);
+            else if (r.type === 'characterData') svAnonScrText(r.target);
+            else if (r.type === 'attributes' && r.target.nodeType === 1) svAnonScrAttrs(r.target);
+        }
+        if (svAnonScrObs) svAnonScrObs.takeRecords();   // 自己換字造成的變動不再處理
+        if (svAnonScrSwaps.length > 20000) svAnonScrSwaps = svAnonScrSwaps.filter(s => s[0].isConnected);
+    }
+    function svAnonScreenSync() {
+        const want = svAnonOn ? svAnonMode : '';
+        if (want === svAnonScrMode) return;
+        if (svAnonScrObs) { svAnonScrObs.disconnect(); svAnonScrObs = null; }
+        for (let i = svAnonScrSwaps.length - 1; i >= 0; i--) {   // 還原：只還原「還是當初換上去的字」的，之後被程式改過的不動
+            const [n, a, o, m] = svAnonScrSwaps[i];
+            if (!n.isConnected) continue;
+            if (a) { if (n.getAttribute(a) === m) n.setAttribute(a, o); } else if (n.nodeValue === m) n.nodeValue = o;
+        }
+        svAnonScrSwaps = []; svAnonScrMode = want;
+        if (!want || !document.body) return;
+        try { svAnonScrNode(document.body); } catch (e) { console.error(e); }
+        svAnonScrObs = new MutationObserver(recs => { try { svAnonScrRecords(recs); } catch (e) { console.error(e); } });
+        svAnonScrObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: SV_ANON_ATTRS });
+    }
+    // 複製出去的文字（表格「複製到剪貼簿」、Ctrl+C）：開啟中一樣遮。表格是 Tab 分欄，員編欄（表頭有「員編」）整格換代號，同 CSV。
+    function svAnonTsvText(text) {
+        const codeCols = new Set();
+        return String(text).split('\n').map(line => {
+            const cr = /\r$/.test(line) ? '\r' : '', ln = cr ? line.slice(0, -1) : line;
+            if (!ln) { codeCols.clear(); return line; }   // 空行＝下一張表，重新認表頭
+            const r = ln.split('\t');
+            r.forEach((c, j) => { if (c.length <= 14 && SV_ANON_CODE_HDR.test(c)) codeCols.add(j); });
+            return r.map((c, j) => svAnonCell(c, codeCols.has(j))).join('\t') + cr;
+        }).join('\n');
+    }
+    (function svAnonInstallClipboard() {
+        const c = navigator.clipboard;
+        if (!c || !c.writeText || c.writeText.__svAnon) return;
+        const orig = c.writeText.bind(c);
+        const w = t => {
+            if (svAnonOn) { try { t = svAnonTsvText(String(t)); } catch (e) { console.error(e); return Promise.reject(e); } }   // 遮不了就不複製
+            return orig(t);
+        };
+        w.__svAnon = true;
+        try { c.writeText = w; } catch (e) { console.error(e); }
+    })();
+    document.addEventListener('copy', e => {
+        if (!svAnonOn || !e.clipboardData) return;
+        const a = document.activeElement;
+        const s = (a && /^(TEXTAREA|INPUT)$/.test(a.nodeName) && a.selectionStart != null) ? a.value.slice(a.selectionStart, a.selectionEnd) : String(window.getSelection() || '');
+        if (!s) return;
+        let m = ''; try { m = svAnonTsvText(s); } catch (err) { console.error(err); }   // 失敗就複製空白，不漏真名
+        if (m !== s) { e.clipboardData.setData('text/plain', m); e.preventDefault(); }
+    }, true);
+    svAnonSyncUi();
+
+    // @@模組：共用元件：對象勾選樹（處→所→人）
+    // v408：「另存靜態HTML」的對象清單抽成共用元件（之後訪員報表／ABX 的樹可改接）。只負責畫樹與勾選行為（父層三態勾選、展開／收合、搜尋過濾、
+    // 全選／全不選只作用於搜尋結果內）；資料怎麼切、怎麼輸出由呼叫端決定。樣式只依賴 CSS 變數 --hd／--mu／--ac（皆有預設值），掛在 .sv-ut 底下。
+    // 用法：const tree = svUnitTree({ listEl, search, items, selected, rowText, rowMeta, groupMeta, childUnit, countEl, countText, onChange })；
+    //   items()＝[{ key, path:[處,所?], ... }]、selected()＝Set(key)；回傳 { render, refresh, quick('all'|'none'), fold(true|false), reset, visible }。
+    const SV_UT_CSS = `
+.sv-ut .sv-ut-row,.sv-ut .sv-ut-grp{display:flex;align-items:center;gap:6px;padding:5px 8px;border:0;border-radius:7px;font-size:.95rem}
+.sv-ut .sv-ut-row:hover{background:var(--hd,#f3f4f6)}
+.sv-ut .sv-ut-row label,.sv-ut .sv-ut-grp label{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+.sv-ut .sv-ut-grp{font-weight:700;background:var(--hd,#f3f4f6)}
+.sv-ut .sv-ut-grp-L0{position:sticky;top:0;z-index:2;background:#e5e9f0}
+.sv-ut .sv-ut-grp small{margin-left:6px;font-weight:500;color:var(--mu,#4b5563)}
+.sv-ut button.sv-ut-tg{border:0 !important;background:transparent !important;width:20px;padding:0 !important;color:var(--mu,#4b5563);cursor:pointer}
+.sv-ut .sv-ut-meta{color:var(--mu,#4b5563);font-size:.78rem;font-weight:500;white-space:nowrap}
+.sv-ut input[type=checkbox]{accent-color:var(--ac,#2563eb)}
+.sv-ut .sv-ut-empty{padding:8px;color:var(--mu,#4b5563)}
+`;
+    function svUnitTree(o) {
+        const SEP = '\u0001';
+        const esc2 = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const listEl = o.listEl();
+        const T = { collapsed: new Set(), groups: [], keys: [] };
+        if (!document.getElementById('sv-ut-css')) { const st = document.createElement('style'); st.id = 'sv-ut-css'; st.textContent = SV_UT_CSS; document.head.appendChild(st); }
+        listEl.classList.add('sv-ut');
+        const selN = (idxs, list) => { const sel = o.selected(); return idxs.filter(j => sel.has(list[j].key)).length; };
+        function visible() {
+            const kw = (o.search ? o.search() : '') || '';
+            const k = kw.trim().toLowerCase();
+            const out = [];
+            o.items().forEach((b, i) => { if (!k || (o.searchText ? o.searchText(b) : b.path.join(' ')).toLowerCase().includes(k)) out.push(i); });
+            return out;
+        }
+        function updateCount() {
+            if (!o.countEl || !o.countText) return;
+            const el = o.countEl(); if (el) el.textContent = o.countText(o.selected().size, o.items().length);
+        }
+        function render() {
+            const list = o.items(), sel = o.selected(), vis = visible();
+            const groupMap = new Map();
+            T.groups = []; T.keys = [];
+            vis.forEach(i => {
+                const p = list[i].path;
+                for (let L = 0; L < p.length; L++) {
+                    const k = p.slice(0, L + 1).join(SEP);
+                    if (!groupMap.has(k)) { groupMap.set(k, T.groups.length); T.groups.push([]); T.keys.push(k); }
+                    T.groups[groupMap.get(k)].push(i);
+                }
+            });
+            let html = '', prev = [];
+            vis.forEach(i => {
+                const b = list[i], p = b.path;
+                let collapsedLevel = -1;
+                for (let L = 0; L < p.length; L++) { if (T.collapsed.has(p.slice(0, L + 1).join(SEP))) { collapsedLevel = L; break; } }
+                let changed = false;
+                for (let L = 0; L < p.length; L++) {
+                    if (collapsedLevel !== -1 && L > collapsedLevel) break; // 上層已收合，下層標題不畫
+                    if (changed || prev[L] !== p[L]) {
+                        changed = true;
+                        const key = p.slice(0, L + 1).join(SEP), gid = groupMap.get(key), idxs = T.groups[gid];
+                        const n = selN(idxs, list), isCol = T.collapsed.has(key);
+                        html += `<div class="sv-ut-grp sv-ut-grp-L${L}" style="padding-left:${0.5 + L * 1.3}rem;">
+                            <button type="button" class="sv-ut-tg" data-ut-tg="${gid}" title="${isCol ? '展開' : '收合'}">${isCol ? '▸' : '▾'}</button>
+                            <input type="checkbox" data-ut-g="${gid}" ${n === idxs.length ? 'checked' : ''} ${n > 0 && n < idxs.length ? 'data-ind="1"' : ''}>
+                            <label><span>${esc2(p[L])}<small>${idxs.length} ${o.childUnit ? o.childUnit(L) : ''}</small></span><span class="sv-ut-meta" data-ut-gc="${gid}" data-cl="${esc2(o.groupMeta ? o.groupMeta(idxs, list) : '')}">已選 ${n}／${idxs.length}${o.groupMeta ? '・' + esc2(o.groupMeta(idxs, list)) : ''}</span></label>
+                        </div>`;
+                    }
+                }
+                prev = p;
+                if (collapsedLevel !== -1) return;
+                html += `<div class="sv-ut-row" style="padding-left:${0.7 + p.length * 1.3}rem;">
+                    <input type="checkbox" data-ut-i="${i}" ${sel.has(b.key) ? 'checked' : ''}>
+                    <label><span>${esc2(o.rowText(b))}</span><span class="sv-ut-meta">${esc2(o.rowMeta ? o.rowMeta(b) : '')}</span></label>
+                </div>`;
+            });
+            const keepTop = listEl.scrollTop; // 重畫後保留捲動位置，勾父層／收合時清單不跳回最上面
+            listEl.innerHTML = html || '<div class="sv-ut-empty">（沒有符合的項目）</div>';
+            listEl.querySelectorAll('input[data-ind="1"]').forEach(x => { x.indeterminate = true; });
+            listEl.scrollTop = keepTop;
+            updateCount();
+            if (o.onChange) o.onChange();
+        }
+        // 勾單一項目後就地更新各父層標題的三態勾選框與「已選 x／y」，不重畫整份清單（避免捲動跳動）
+        function refresh() {
+            const list = o.items();
+            T.groups.forEach((idxs, gid) => {
+                const n = selN(idxs, list);
+                const cb = listEl.querySelector(`[data-ut-g="${gid}"]`);
+                if (cb) { cb.checked = n === idxs.length; cb.indeterminate = n > 0 && n < idxs.length; }
+                const cnt = listEl.querySelector(`[data-ut-gc="${gid}"]`);
+                if (cnt) cnt.textContent = `已選 ${n}／${idxs.length}${cnt.dataset.cl ? '・' + cnt.dataset.cl : ''}`;
+            });
+            updateCount();
+        }
+        // 全選／全不選只作用於「目前搜尋結果內」的項目，方便先搜尋（例如某個營業處）再一次勾選
+        function quick(kind) {
+            const list = o.items(), sel = o.selected();
+            visible().forEach(i => { if (kind === 'all') sel.add(list[i].key); else sel.delete(list[i].key); });
+            render();
+        }
+        // 展開全部／收合全部：收合＝把所有群組路徑前綴都記入 collapsed；展開＝清空
+        function fold(collapse) {
+            T.collapsed = new Set();
+            if (collapse) o.items().forEach(b => { for (let L = 0; L < b.path.length; L++) T.collapsed.add(b.path.slice(0, L + 1).join(SEP)); });
+            render();
+        }
+        listEl.onclick = e => {
+            const tg = e.target.closest('[data-ut-tg]'); if (!tg) return;
+            const k = T.keys[+tg.dataset.utTg];
+            if (T.collapsed.has(k)) T.collapsed.delete(k); else T.collapsed.add(k);
+            render();
+        };
+        listEl.onchange = e => {
+            const t = e.target, list = o.items(), sel = o.selected();
+            if (t.dataset.utG !== undefined) { // 父層：只作用於目前搜尋結果內、該父層底下的項目
+                const idxs = T.groups[+t.dataset.utG] || [];
+                const allSel = idxs.length && idxs.every(j => sel.has(list[j].key));
+                idxs.forEach(j => { if (allSel) sel.delete(list[j].key); else sel.add(list[j].key); });
+                render();
+            } else if (t.dataset.utI !== undefined) {
+                const key = list[+t.dataset.utI].key;
+                if (sel.has(key)) sel.delete(key); else sel.add(key);
+                refresh();
+                if (o.onChange) o.onChange();
+            }
+        };
+        return { render, refresh, quick, fold, reset: () => { T.collapsed = new Set(); }, visible };
+    }
+
     function svAllocPark() { (window.__warStubHits || (window.__warStubHits = {}))["svAllocPark"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svAllocShow() { (window.__warStubHits || (window.__warStubHits = {}))["svAllocShow"] = 1; }   // 訪頻追追追瘦身：原功能已刪
     function svAllocPrebuild() { (window.__warStubHits || (window.__warStubHits = {}))["svAllocPrebuild"] = 1; }   // 訪頻追追追瘦身：原功能已刪
@@ -14240,9 +14465,7 @@ const MIN_BORDER_KM=1,MIN_TOL=0.15,MIN_NEWCH_KM=4,MIN_CTR_W=0.3,MIN_LOW_FRAC=0.5
 /* V56 單次比例（營業處自己調，總量不變）：sys[g]＝CVS 一天幾家 ÷ g 一天幾家（拜訪一次等於幾次 CVS）；營業處填 u[g]；
    c＝Σf×sys ÷ Σf×u（全處主要通路、有應訪的店）；實際用 eff[g]＝u[g]×c；調整後 k[g]＝CVS 一天幾家 ÷ eff[g]（沒調的處＝原本的 k） */
     function kadjAll() { (window.__warStubHits || (window.__warStubHits = {}))["kadjAll"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-    function kInfoOf() { (window.__warStubHits || (window.__warStubHits = {}))["kInfoOf"] = 1; }   // 訪頻追追追瘦身：原功能已刪
-function kOf(branch){return kInfoOf(branch).K}
-/* V85 實際（他自己跑的）：資料包 v512 staff.actOwn＝｛店碼：每月天數｝；沒有就退回店的 act（舊資料包） */
+    function kOf() { (window.__warStubHits || (window.__warStubHits = {}))["kOf"] = 1; }   // 訪頻追追追瘦身：原功能已刪
 const ACT_SM=new Map();const isSite=s=>!!s&&s.type==='其他類別'; /* V147 公司自己的據點（營業所、營業處、商化所、倉庫），不算實做 */
 function actOwnW(code,b){if(TM()){ /* v555 實做＝資料包 actTime（每個算進去的上班日，客戶店實際停留〔每店每天封頂〕＋他自己的店與店之間〔60 分內〕÷ 每天 X 240 分）× 全職天數。÷ 業務投入天數＝實做 %；100% 跟應做、實際需要同一把尺 */const q=rawStf(code);return q&&q.actTime!=null?q.actTime*fullDays():(q&&q.actDays!=null?0:null)}
  const k=(S.pack&&S.pack.createdAt)+'|'+code+'|'+b+'|'+JSON.stringify(kadjAll()[b]||{});if(ACT_SM.has(k))return ACT_SM.get(k);
@@ -14809,158 +15032,17 @@ buildOverlapContext=function(){};buildCrossStaffStoreDayContext=function(){};bui
 classifyCheckinAnomaly=function(){return '-'};
 /* 業務員姓名原本是連到業務員日誌的超連結，日誌已刪：只顯示名字 */
 ovStaffNameHtml=function(name){return esc(name)};
+/* 桌機「📤 匯出」＝儀表板同一個匯出中心（使用者 2026-12-14：桌機可以匯出，手機不要）。
+   Excel 程式庫（SheetJS）開頁時不載入（手機省記憶體），第一次按匯出才載入；載入失敗其他格式照常 */
+const exp0=svExportOpen;
+svExportOpen=function(){
+  if(typeof XLSX!=='undefined'||!window.__warSheetJs)return exp0();
+  const s=document.createElement('script');s.src=window.__warSheetJs;
+  s.onload=()=>exp0();s.onerror=()=>{_showToast('Excel 元件載入失敗（要連網），其他格式照常可用');exp0()};
+  document.head.appendChild(s);
+};
 document.title='訪頻追追追';})();
 </script>
-<style id="cloud-css">
-#cloud{position:fixed;inset:0;z-index:8000;background:#eef2f7;display:flex;align-items:center;justify-content:center;padding:16px}
-#cloud.off{display:none}
-#cloud .box{background:#fff;color:#0f172a;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.15);padding:20px;width:100%;max-width:420px;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:12px}
-#cloud button,#cloud a{padding:12px;font-size:16px;font-weight:700;border-radius:8px;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
-#cloud button:disabled{opacity:.5;cursor:default}
-#cloud .sub{background:#fff;color:#1d4ed8}
-#cl-pick{display:flex;flex-direction:column;gap:10px}
-#cl-pick[hidden]{display:none}
-#cl-pick .hint{font-size:14px;color:#1e3a8a}
-#cl-pick label{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;color:#0f172a}
-#cl-pick label span{flex:0 0 4em}
-/* 儀表板共用樣式把 select 高度鎖 26px，這裡要蓋掉，不然 iPhone 上字被切掉一半 */
-#cl-pick select{flex:1;min-width:0;height:auto!important;min-height:44px;line-height:1.3!important;padding:8px 10px!important;font-size:17px!important;border:1px solid #94a3b8;border-radius:8px;background:#fff;color:#0f172a}
-/* 表頭第二列「店數／已達…」的固定位置是照電腦版第一列高度寫死的（37.6px），手機上會蓋住第一筆資料：訪頻追追追表頭不上下固定 */
-.overview-panel thead th{top:auto!important}
-#cl-pick label[hidden]{display:none}
-#cl-msg{font-size:15px;white-space:pre-line;font-variant-numeric:tabular-nums}
-#cl-msg:empty{display:none}
-/* 資料時間：標題下一行小灰字；只有超過 24 小時沒更新、或讀不到更新時間才變紅 */
-#war-stamp{font-size:13px;color:#475569;padding:6px 12px;background:#f8fafc;border-bottom:1px solid #e2e8f0;line-height:1.5}
-#war-stamp.bad{color:#b91c1c;font-weight:700;background:#fef2f2}
-#war-stamp a{color:#1d4ed8;text-decoration:underline;margin-left:8px;font-weight:700;white-space:nowrap}
-/* 選了處／所／人：只有一個處（合計＝處那行）、一個所（處那行＝所那行）……重複的那幾行不顯示 */
-.war-sc-b .ov-row-total,.war-sc-o .ov-row-total,.war-sc-s .ov-row-total,.war-sc-o .ov-row-branch,.war-sc-s .ov-row-branch,.war-sc-s .ov-row-office{display:none}
-.war-sc-b #ovb-b,.war-sc-o #ovb-b,.war-sc-s #ovb-b{display:none}
-.war-sc-b .ovb-r.l0,.war-sc-o .ovb-r.l0,.war-sc-s .ovb-r.l0,.war-sc-o .ovb-r.l1,.war-sc-s .ovb-r.l1,.war-sc-s .ovb-r.l2{display:none}
-/* 點數字：從下方滑出店家清單 */
-#war-sheet{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
-#war-sheet .ws-box{background:#fff;color:#0f172a;width:100%;max-width:640px;max-height:82vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
-#war-sheet .ws-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid #e2e8f0}
-#war-sheet .ws-h b{flex:1;font-size:16px;line-height:1.35}
-#war-sheet .ws-h small{display:block;font-size:13px;color:#64748b;font-weight:400}
-#war-sheet .ws-x{flex:0 0 44px;height:44px;border:0;border-radius:22px;background:#f1f5f9;font-size:20px;color:#334155;cursor:pointer}
-#war-sheet .ws-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 16px}
-#war-sheet .ws-g{position:sticky;top:0;background:#eef2ff;color:#1e3a8a;font-size:14px;font-weight:700;padding:6px 16px}
-#war-sheet .ws-r{padding:8px 16px;border-bottom:1px solid #f1f5f9}
-#war-sheet .ws-t{display:flex;align-items:baseline;gap:8px}
-#war-sheet .ws-n{font-size:15px;font-weight:700;flex:1;min-width:0}
-#war-sheet .ws-lv{flex:0 0 auto;font-size:13px;font-weight:700;color:#1e3a8a;background:#eef2ff;border-radius:6px;padding:1px 8px}
-#war-sheet .ws-m{font-size:13px;color:#64748b;margin-top:1px}
-#war-sheet .ws-d{font-size:13px;color:#475569;margin-top:2px;font-variant-numeric:tabular-nums}
-#war-sheet .ws-d .no{color:#b91c1c;font-weight:700}
-#war-sheet .ws-d .ok{color:#15803d}
-#war-sheet .ws-empty{padding:24px 16px;font-size:15px;color:#475569}
-#sv-import-done-badge{display:none!important}
-/* ---- 手機卡片（一個單位一張卡） ---- */
-/* 卡片排成 grid：手機直拿一欄、寬一點（橫拿／平板）自動兩欄以上；全處／全所那張、說明列、路徑列橫跨整列 */
-#war-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;padding:10px 10px 24px;color:#0f172a;align-items:start}
-#war-cards>:not(.wc),#war-cards>.wc.sum{grid-column:1/-1}
-#war-cards .wc-pills{display:flex;gap:6px}
-#war-cards .wc-pills button{flex:1 1 auto;min-width:0;padding:8px 4px;font-size:14px;font-weight:700;border:1px solid #cbd5e1;border-radius:18px;background:#fff;color:#334155;white-space:nowrap;cursor:pointer}
-#war-cards .wc-pills button.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
-#war-cards .wc-bar2{display:flex;align-items:center;gap:8px;font-size:14px;color:#334155;flex-wrap:wrap}
-#war-cards .wc-bar2 label{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}
-#war-cards .wc-bar2 input{width:20px;height:20px}
-#war-cards .wc-crumb{font-size:15px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-#war-cards .wc-crumb a{color:#1d4ed8;font-weight:700;text-decoration:underline;cursor:pointer;padding:4px 0}
-#war-cards .wc-crumb span{color:#94a3b8}
-#war-cards .wc{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
-#war-cards .wc.sum{border-color:#93c5fd;background:#f8fbff}
-#war-cards .wc-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-#war-cards .wc-name{font-size:17px;font-weight:800;flex:1;min-width:0}
-#war-cards .wc-name[data-wdrill]{color:#1d4ed8;cursor:pointer}
-#war-cards .wc-n{font-size:14px;color:#475569;text-decoration:underline;cursor:pointer;white-space:nowrap;padding:4px 0}
-#war-cards .wc-lag{font-size:13px;font-weight:700;color:#fff;background:#dc2626;border-radius:10px;padding:2px 8px;white-space:nowrap}
-#war-cards .wc-l{display:grid;grid-template-columns:2.5em 2.3em 1fr auto;align-items:center;gap:6px;padding:4px 0;font-size:14px}
-#war-cards .wc-grp+.wc-grp{border-top:1px solid #f1f5f9}
-#war-cards .wc-chn{font-weight:800;color:#1e3a8a;white-space:nowrap;font-size:14px}
-#war-cards a.wc-chn{cursor:pointer;text-decoration:underline;text-decoration-color:#bfdbfe;text-underline-offset:3px}
-#war-cards .wc-lab{color:#334155;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#war-cards .wc-track{position:relative;height:12px;background:#e2e8f0;border-radius:6px;overflow:hidden}
-#war-cards .wc-track i{position:absolute;left:0;top:0;bottom:0;background:#4ade80;border-radius:6px}
-#war-cards .wc-track u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#0f172a}
-#war-cards .wc-v{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
-/* 每行同一組欄：通路｜項目｜進度條｜已達｜未達（固定寬、靠右，數字上下對齊） */
-#war-cards .wc-l:not(.wc-g){grid-template-columns:2.5em 2.3em 1fr 4.7em 6em}
-#war-cards a.wc-u{padding-left:10px!important}
-#war-cards .wc-g{grid-template-columns:2.5em 2.3em 1fr 4.4em}
-/* 格內：「已達／未達」靠左、數字靠右、箭頭固定佔一格（0 時隱形但留位），上下一定切齊 */
-#war-cards .wc-v{display:flex;align-items:baseline;gap:4px}
-#war-cards a.wc-v{font-size:13px;padding:4px 0}
-#war-cards .wc-v span{flex:0 0 auto}
-#war-cards .wc-v b{flex:1 1 auto;text-align:right;font-variant-numeric:tabular-nums}
-#war-cards .wc-v em{flex:0 0 .6em;font-style:normal;text-align:right}
-#war-cards a.wc-d b{font-weight:400}
-#war-cards a.wc-u.zero em{visibility:hidden}
-#war-cards .wc-g .wc-v{justify-content:flex-end}
-#war-cards a.wc-d{color:#166534}
-#war-cards a.wc-u.bad{color:#b91c1c;font-weight:800}
-#war-cards a.wc-u.zero{color:#64748b}
-#war-cards .wc.sum{max-width:none}
-#war-cards .s-bad .wc-track{background:#fee2e2}
-#war-cards .wc-lag.warn{background:#d97706}
-#war-cards .wc-v a{cursor:pointer;padding:4px 2px;color:#166534}
-#war-cards .wc-v a.bad{color:#b91c1c;font-weight:800}
-#war-cards .wc-v a.zero{color:#64748b}
-#war-cards .wc-x{font-size:12px;color:#64748b;margin-top:2px}
-#war-cards .wc-x a{cursor:pointer;text-decoration:underline;margin-right:10px}
-#war-cards .wc-g{cursor:pointer}
-#war-cards .wc-g .wc-v{font-weight:800;min-width:3.6em;text-align:right}
-#war-cards .s-done i{background:#0d9488}#war-cards .s-ok i{background:#93c5fd}#war-cards .s-warn i{background:#fcd34d}#war-cards .s-bad i{background:#fca5a5}
-#war-cards .s-done .wc-v{color:#0f766e}#war-cards .s-warn .wc-v{color:#b45309}#war-cards .s-bad .wc-v{color:#b91c1c}
-#war-cards .wc-empty{font-size:15px;color:#475569;padding:16px 4px}
-@media(max-width:768px){
-  /* 手機：拿掉最上面的儀表板導覽列；關閉鈕也收掉（關掉會跑到手機上用不到的主表，回不來） */
-  #app>.header,#overview-close-btn{display:none!important}
-  /* 藍色標題區縮成兩行：①標題＋月份 ②達成統計／進度總覽＋主要通路／全部店家 */
-  .overview-panel .raw-modal-header{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:10px 12px!important;height:auto!important;min-height:0!important}
-  .overview-panel .ov-title-group,.overview-panel .ov-header-controls{display:contents!important}
-  .overview-panel .raw-modal-header h3{order:1;margin:0!important;font-size:18px!important;white-space:nowrap}
-  .overview-panel .ov-month-nav{order:2;margin-left:auto!important}
-  .overview-panel .ov-view-tabs{order:3;margin:0!important}
-  .overview-panel .ov-scope-group{order:4;margin-left:auto!important}
-  .overview-panel .ov-warn{order:5;flex-basis:100%}
-  .overview-panel .ov-hint,.overview-panel .ov-month-label{display:none!important}
-  .overview-panel .ov-view-btn,.overview-panel .ov-scope-btn{font-size:14px!important;padding:6px 10px!important;white-space:nowrap}
-  /* 通路一排，左右滑 */
-  .overview-panel .ov-tab-bar{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .overview-panel .ov-tab-btn{flex:0 0 auto}
-  /* 進度總覽上方那段長說明在手機上佔掉半個畫面 */
-  .overview-panel .ovb-line>span:last-child{display:none}
-  /* 進度總覽：單位欄從 13rem 縮窄、縮排變小，進度格才看得到 */
-  .overview-panel .ovb-t colgroup col:first-child{width:6.5rem!important}
-  .overview-panel .ovb-t colgroup col:nth-child(2){width:3rem!important}
-  .overview-panel .ovb-t th.ovb-h1,.overview-panel .ovb-t .ovb-s{left:6.5rem!important}
-  .overview-panel .ovb-r .ovb-lab{padding-left:.4rem!important;text-align:left!important;white-space:normal!important}
-  .overview-panel .ovb-r.l2 .ovb-lab{padding-left:.6rem!important}
-  .overview-panel .ovb-r.l3 .ovb-lab{padding-left:1rem!important}
-  .overview-panel .ovb-sub{display:none}
-  /* 手機：原本的寬表格不顯示，改看卡片（#war-cards）；外框留白縮小 */
-  #overview-body>:not(#war-cards):not(.ov-loading){display:none!important}
-  #overview-body{padding:0!important}
-  .page-host{padding:0!important}
-  .overview-panel{margin:0!important;border-radius:0!important;border:0!important}
-}
-</style>
-<div id="cloud"><div class="box">
-<b style="font-size:19px">📊 訪頻追追追</b>
-<div id="cl-pick" hidden>
-<div class="hint">要看哪個範圍？範圍越小，手機讀得越快</div>
-<label><span>營業處</span><select id="cl-br"></select></label>
-<label id="cl-of-row" hidden><span>營業所</span><select id="cl-of"></select></label>
-<label id="cl-st-row" hidden><span>人員</span><select id="cl-st"></select></label>
-<button type="button" id="cl-go">開始讀取</button>
-</div>
-<div id="cl-msg">讀取雲端資料中…</div>
-<button type="button" id="cl-retry" hidden>重新讀取</button>
-<a class="sub" href="index.html">← 回首頁</a>
-</div></div>
 <script>
 /* 讀雲端的程式（找月份、下載、核對、資料時間）只有一份，在儀表板「@@模組：雲端讀取」（v619 起，儀表板入口的「☁ 讀雲端」也用它）；
    這裡只管訪頻追追追自己的畫面：選範圍、標題下的資料時間、手機卡片、下方滑出清單。
@@ -14977,7 +15059,7 @@ const scopeText=sc=>!sc.b?'全台':[sc.b,sc.o,sc.s].filter(Boolean).join('・');
 let STAMP=null;
 function showStamp(months,stamps,sc){
   const f=svCloudFresh(months[months.length-1],stamps);
-  STAMP={bad:f.bad,text:'範圍：'+scopeText(sc)+'｜'+(f.missing?'⚠ 讀不到資料更新時間':'資料 '+f.txt+' 更新'+(f.bad?'（⚠ 超過 24 小時）':'')),title:svCloudStampTitle(months,stamps)};
+  STAMP={bad:f.bad,when:f.missing?'':'資料 '+f.txt+' 更新',text:'範圍：'+scopeText(sc)+'｜'+(f.missing?'⚠ 讀不到資料更新時間':'資料 '+f.txt+' 更新'+(f.bad?'（⚠ 超過 24 小時）':'')),title:svCloudStampTitle(months,stamps)};
   decorate();
 }
 /* ---- 訪頻追追追畫面補強（每次重畫後執行） ----
@@ -14990,6 +15072,12 @@ function decorate(){
     if(!el||el.previousElementSibling!==hd){if(el)el.remove();el=document.createElement('div');el.id='war-stamp';hd.after(el)}
     const want=STAMP.text;if(el.dataset.t!==want){el.dataset.t=want;el.textContent=want;el.title=STAMP.title;el.className=STAMP.bad?'bad':'';
       const a=document.createElement('a');a.href='#';a.textContent='換範圍';a.onclick=e=>{e.preventDefault();e.stopPropagation();repick()};el.appendChild(a)}}
+  /* 💬 LINE：桌機用右上角「輸出」那組的 💬 LINE（儀表板 SV_LINE，下面登記 overview，使用者 2026-12-14：跟匯出、截圖放一起）；
+     手機右上角整條藏掉，所以另放這顆固定在右下角（只在手機顯示，見 CSS） */
+  const tabs=p.querySelector('.ov-view-tabs');
+  if(tabs&&!$('war-line-btn')){const ln=document.createElement('button');ln.type='button';ln.id='war-line-btn';ln.className='war-line';ln.textContent='💬 LINE';
+    ln.title='把目前看到的整理成文字複製起來，到 LINE 貼上';
+    ln.onclick=e=>{e.preventDefault();e.stopPropagation();_doCopyText(lineText(),ln)};tabs.after(ln)}
   const hint=p.querySelector('#ov-hint');if(hint&&hint.textContent!=='點數字看店家清單')hint.textContent='點數字看店家清單';
   p.querySelectorAll('.ov-view-btn,.ov-scope-btn').forEach(b=>{const t=SHORT[b.dataset.view||b.dataset.scope];if(t&&b.textContent!==t)b.textContent=t});
   const sc=window.__warScope,th=p.querySelector('.ov-th-branch');
@@ -15115,6 +15203,42 @@ function renderCards(){
   }
   box.innerHTML=h+(cards||'<div class="wc-empty">這個範圍沒有負責的店家。</div>');
 }
+/* ---- 💬 LINE：把目前看到的整理成純文字，複製後到 LINE 貼上（手機、桌機都有；使用者 2026-12-14，格式參考 frmpdke 看板） ----
+   數字跟卡片同一份：達成統計讀 getOverviewChannelData，進度總覽讀進度表每一格（readGantt）。
+   範圍：手機＝目前卡片點進去的那一層；桌機＝選的範圍。上面一段是這個單位的全部項目，下面逐一列下一層，只寫還沒做到的。 */
+const SEP=LINE_DIV;   /* 格式同 frmpdke 看板與儀表板主畫面：【標題】→摘要→──→▌單位→  • 項目→     └ 補充 */
+const ymText=m=>/^\d{6}$/.test(String(m||''))?String(m).slice(0,4)+'/'+String(m).slice(4):String(m||'');
+function lineText(){
+  const root=rootPath(),p=isPhone()&&WC.path?WC.path:root,v=curView();
+  const L=['【訪頻追追追】'+(p.length?p.join('・'):'全台')+'｜'+ymText(overviewMonth)+'｜'+(overviewScope==='main'?'主要通路':'全部店家')+'｜'+(v==='gantt'?'進度總覽':'達成統計')];
+  if(STAMP&&STAMP.when)L.push(STAMP.when);
+  L.push(SEP);
+  if(v==='gantt'){
+    const {G,chans}=readGantt(),cells=q=>chans.flatMap(ch=>{const cs=(G[gKey(q)]||{})[ch]||[];return cs.map(c=>({ch,c,one:cs.length===1}))});
+    const nm=x=>chShort(x.ch)+(x.one?'':' '+x.c.label),lagC=q=>cells(q).filter(x=>x.c.s==='warn'||x.c.s==='bad');
+    L.push('▌ '+nameOf(p,true));
+    cells(p).forEach(x=>L.push('  • '+nm(x)+' '+x.c.txt+(x.c.s==='warn'||x.c.s==='bad'?'（進度落後）':'')));
+    const kids=Object.keys(G).filter(k=>k!=='ALL'&&k.split('|').length===2*(p.length+1)&&(p.length?k.startsWith(gKey(p)+'|'):true)&&allCells(G,k,chans).length)
+      .map(k=>{const s=k.split('|');return [s[1],s[3],s[5]].filter(Boolean)})
+      .sort((a,b)=>lagC(b).length-lagC(a).length||zhCompare(a[a.length-1],b[b.length-1]));
+    kids.forEach(q=>{const lg=lagC(q);L.push('','▌ '+q[q.length-1]+(lg.length?'　落後 '+lg.length+' 項':'　進度正常'));lg.forEach(x=>L.push('  • '+nm(x)+' '+x.c.txt))});
+  }else{
+    const data=(getOverviewChannelData(overviewMonth)||[]).filter(c=>c.total>0);
+    const items=(q,undoneOnly)=>{const out=[];data.forEach(ch=>{const r=sRow(ch,q);if(!r||!r.total)return;
+      r.pairs.forEach(x=>{if(undoneOnly&&!x.undoneCount)return;const n=chShort(ch.key)+(r.pairs.length>1?' '+x.label:'');
+        out.push('  • '+n+(undoneOnly?' 未達 '+x.undoneCount:' 已達 '+x.doneCount+'／未達 '+x.undoneCount))})});return out};
+    L.push('▌ '+nameOf(p,true));L.push(...items(p,false));
+    const kids=sKidsAll(data,p).sort((a,b)=>undoneSum(data,b)-undoneSum(data,a)||zhCompare(a[a.length-1],b[b.length-1]));
+    kids.forEach(q=>{const u=undoneSum(data,q);L.push('','▌ '+q[q.length-1]+(u?'　未達 '+u:'　全部已達'));L.push(...items(q,true))});
+  }
+  /* 未達店家清單（使用者 2026-12-15：只給數字沒用，要知道是哪些店）：兩個頁籤都附在最後 */
+  L.push('',SEP,...ovUndoneText(getOverviewChannelData(overviewMonth),p));
+  return L.join('\n');
+}
+/* 📤 匯出「未達店家」工作表的範圍＝跟 LINE 一樣（手機點進去那一層，否則選的範圍） */
+window.__ovUndonePath=()=>isPhone()&&WC.path?WC.path:rootPath();
+/* 右上角 💬 LINE 在訪頻追追追頁＝這份文字（精簡那顆不顯示：這頁本來就是統計數字） */
+SV_LINE.overview={full:b=>_doCopyText(lineText(),b)};
 /* ---- 點數字：不跳到主表（手機上用不到），改從下方滑出這些店 ----
    店家清單跟儀表板「點數字跳到主表」用同一套條件（通路、主要組合、處／所／人、達成狀態），數字對得起來。 */
 function storesOf(ch,b,o,s,ach,ym){
@@ -15128,34 +15252,23 @@ function storesOf(ch,b,o,s,ach,ym){
 /* 店家清單一列：店名＋等級／型態｜代碼／每個項目「已做 N／應 M 次・還差 K 次」／最後到訪
    應做次數用儀表板同一支 getGanttVisitDef（進度總覽也用它），不另寫門檻；只列這家店適用的項目（該項已達或未達的才算適用）。
    CVS 不是次數門檻：每月要查核 1 次、近 3 個月有 2 個月沒查就未達，所以列近 3 個月〇▲✕，再補本月還差幾次。 */
-const okSpan=(t,ok)=>'<span class="'+(ok?'ok':'no')+'">'+esc(t)+'</span>';
+/* rowLines：一家店要顯示的幾行 [文字, 已做到 true／沒做到 false／一般 null]；畫面（rowHtml）跟 💬 LINE（rowText）都用這一份。
+   v625 起本體在儀表板 ovStoreLines（匯出「未達店家」也用它），這裡不另寫 */
+const rowLines=(d,ch)=>ovStoreLines(d,ch);
 function rowHtml(d,ch){
-  const lines=[];
-  if(ch==='cvs'){
-    const cur=topMonths[0],st=d.history&&d.history[cur];
-    lines.push(esc(topMonths.slice().reverse().map(m=>parseInt(m.slice(4),10)+'月'+(d.history[m]||'－')).join(' ')));
-    if(st&&st!=='-')lines.push(st==='〇'?okSpan('本月查核 已做／應 1 次 ✓',true):okSpan('本月查核 已做 0／應 1 次・還差 1 次',false));
-  }else{
-    (getAllAchievementMetrics(ch).pairs||[]).forEach(p=>{
-      if(!(p.doneTest(d)||p.undoneTest(d)))return;
-      const vd=getGanttVisitDef(ch,p);if(!vd)return;
-      const need=vd.th(d),have=vd.metric(d.counts||{});if(need==null)return;
-      lines.push(have>=need?okSpan(p.label+' 已做 '+have+'／應 '+need+' 次 ✓',true):okSpan(p.label+' 已做 '+have+'／應 '+need+' 次・還差 '+(need-have)+' 次',false));
-    });
-    if(!lines.length&&d.counts)lines.push(esc('到訪 '+(d.counts['訪']||0)+' 天'));
-  }
-  if(d.lastVisitDate)lines.push(esc('最後 '+d.lastVisitDate+(d.lastVisitStaff&&d.lastVisitStaff!==d.mainStaff?' '+d.lastVisitStaff:'')));
-  else lines.push(esc('本期沒有到訪紀錄'));
   return '<div class="ws-r"><div class="ws-t"><span class="ws-n">'+esc(d.cleanedName||d.name||d.code)+'</span>'+(d.storeLevel?'<span class="ws-lv">'+esc(d.storeLevel)+'</span>':'')+'</div>'
     +'<div class="ws-m">'+esc([d.type,d.code].filter(Boolean).join('｜'))+'</div>'
-    +lines.map(x=>'<div class="ws-d">'+x+'</div>').join('')+'</div>';
+    +rowLines(d,ch).map(([t,ok])=>'<div class="ws-d">'+(ok==null?esc(t):'<span class="'+(ok?'ok':'no')+'">'+esc(t)+'</span>')+'</div>').join('')+'</div>';
+}
+function rowText(d,ch){
+  return ['  • '+(d.cleanedName||d.name||d.code)+(d.code?' ('+d.code+')':'')+(d.storeLevel?'｜'+d.storeLevel:'')].concat(rowLines(d,ch).map(([t])=>'     └ '+t)).join('\n');
 }
 function closeSheet(){const s=$('war-sheet');if(s)s.remove()}
 function openSheet(q){
   closeSheet();
   const who=q.s||q.o||q.b||'全部',chL=(CHANNELS[q.ch]||{}).label||'';
   const sh=document.createElement('div');sh.id='war-sheet';
-  sh.innerHTML='<div class="ws-box" role="dialog"><div class="ws-h"><b></b><button type="button" class="ws-x" aria-label="關閉">✕</button></div><div class="ws-list"><div class="ws-empty">整理中…</div></div></div>';
+  sh.innerHTML='<div class="ws-box" role="dialog"><div class="ws-h"><b></b><button type="button" class="war-line" hidden title="把這張清單整理成文字複製起來，到 LINE 貼上">💬 LINE</button><button type="button" class="ws-x" aria-label="關閉">✕</button></div><div class="ws-list"><div class="ws-empty">整理中…</div></div></div>';
   sh.querySelector('.ws-h b').textContent=who+'・'+chL+(q.ach?'・'+q.ach:'');
   sh.onclick=e=>{if(e.target===sh||e.target.closest('.ws-x'))closeSheet()};
   document.body.appendChild(sh);
@@ -15168,12 +15281,13 @@ function openSheet(q){
     if(!rows.length){list.innerHTML='<div class="ws-empty">沒有店家。</div>';return}
     const group=!q.s&&new Set(rows.map(r=>r.mainStaff)).size>1,cnt={};
     if(group)rows.forEach(r=>{cnt[r.mainStaff]=(cnt[r.mainStaff]||0)+1});
-    let html='',cur=null;
+    let html='',cur=null;const txt=['【'+h.firstChild.textContent+'｜'+ymText(q.ym||overviewMonth)+'】','共 '+rows.length+' 家',SEP];
     rows.forEach(r=>{
-      if(group&&r.mainStaff!==cur){cur=r.mainStaff;html+='<div class="ws-g">'+esc(cur||'（未指定）')+'・'+cnt[cur]+' 家</div>'}
-      html+=rowHtml(r,q.ch);
+      if(group&&r.mainStaff!==cur){cur=r.mainStaff;html+='<div class="ws-g">'+esc(cur||'（未指定）')+'・'+cnt[cur]+' 家</div>';txt.push('','▌ '+(cur||'（未指定）')+'（'+cnt[cur]+' 家）')}
+      html+=rowHtml(r,q.ch);txt.push(rowText(r,q.ch));
     });
     list.innerHTML=html;
+    const ln=sh.querySelector('.war-line');ln.hidden=false;ln.onclick=e=>{e.stopPropagation();_doCopyText(txt.join('\n'),ln)};
   },30);
 }
 window.addEventListener('click',e=>{
@@ -15242,22 +15356,27 @@ async function load(){
     try{saved=JSON.parse(localStorage.getItem(SCOPE_KEY)||'null');repickNow=sessionStorage.getItem('war-repick')==='1';sessionStorage.removeItem('war-repick')}catch(e){}
     const sc=(saved&&!repickNow)?saved:await showPicker(months,saved||{b:'',o:'',s:''});
     try{localStorage.setItem(SCOPE_KEY,JSON.stringify(sc))}catch(e){}
+    /* 選好（或記住的）範圍開始讀之後，隨時可以取消重選：重新整理頁面＝下載、計算全部停掉，記憶體也放掉，回到選單（使用者 2026-12-15） */
+    $('cl-cancel').hidden=false;
     const t1=performance.now();let done=0,all=0;const show=()=>msg('範圍：'+scopeText(sc)+'\n下載資料 '+done+'/'+all+'（'+months.join('、')+'）\n已經過 '+sec(t1));
     timer=setInterval(show,500);
     /* 依範圍下載（工作管理怎麼補別處人員的打卡，見儀表板 svCloudWork 的說明） */
     const files=await svCloudFiles(months,sc,(k,n)=>{done=k;all=n;show()});
     clearInterval(timer);const tDown=sec(t1),t2=performance.now();
     window.__warScope=sc;document.body.classList.add('war-sc-'+(sc.s?'s':sc.o?'o':sc.b?'b':'all'));
-    $('cloud').classList.add('off');await processFiles(files);
+    msg('範圍：'+scopeText(sc)+'\n計算中…');await new Promise(r=>setTimeout(r,50));   /* 先畫出「計算中」再開始算 */
+    await processFiles(files);
+    $('cl-cancel').hidden=true;$('cloud').classList.add('off');
     const time='找月份 '+tFind+'｜下載 '+tDown+'｜計算 '+sec(t2);
     showStamp(months,await stampP,sc);
     const codes=new Set(rawCustomerAll.map(r=>r.code)),hit=workLogs.filter(r=>codes.has(r.code)).length;
     /* 算完就放掉兩份客戶原始資料（約 13 萬筆×2）：訪頻追追追只用算好的 validStores／通路分組；用到它們的業務員日誌等功能已刪 */
     rawCustomer=[];rawCustomerAll=[];
     window.cloudMatch={hit,total:workLogs.length,months,time,scope:sc};
-  }catch(e){clearInterval(timer);$('cloud').classList.remove('off');msg('⚠️ '+e.message);$('cl-retry').hidden=false}
+  }catch(e){clearInterval(timer);$('cloud').classList.remove('off');$('cl-cancel').hidden=true;msg('⚠️ '+e.message);$('cl-retry').hidden=false}
 }
 $('cl-retry').onclick=load;
+$('cl-cancel').onclick=repick;
 window.addEventListener('load',load);
 })();
 </script>
