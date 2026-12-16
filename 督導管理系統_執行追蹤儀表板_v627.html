@@ -22,7 +22,7 @@ AI 助理維護說明書（工作原則、必守規則、現行設計、名詞�
    收工蓋章（只更新 time，台灣時區；ver 只要改這一行）：
    sed -i -E "s/(const APP_BUILD = \{ ver: '[^']*', time: ')[^']*'/\1$(TZ=Asia\/Taipei date '+%Y-%m-%d %H:%M')'/" 檔案.html
    time 若留空或仍是 __BUILD_TIME__，徽章退而顯示檔案的最後修改時間（document.lastModified）。 */
-const APP_BUILD = { ver: 'v626', time: '2026-12-16 18:00' };
+const APP_BUILD = { ver: 'v627', time: '2026-12-17 10:00' };
 (function () {
   function fmtTw(d) {
     try {
@@ -7228,7 +7228,44 @@ const APP_BUILD = { ver: 'v626', time: '2026-12-16 18:00' };
     }
 
     // --- CVS：處所查核（〇 = 有查核／▲ = 有到訪無查核／✕ = 未到訪）+ 執行達成 ---
+    // v627：換了代碼的同一家店接起來算（使用者 2026-12-17，原 Power Query 規則＋防呆）。
+    //   PQ：同一個代碼→店名用最新月的；同店名＋同型態→代碼用最新月的。
+    //   防呆：兩個代碼在同一個月同時出現＝兩家不同的店（例如不同縣市的同名分店），不合併。
+    //   回傳 code→統一代碼（只放有換的）；只用在 CVS 三個月視窗（其他通路只看單月，換號不影響）。
+    function cvsCodeMergeMap(stores) {
+        const info = {};   // code → { ym 最新月, name, type, months:Set }
+        stores.forEach(s => {
+            const ym = `${s.year}${s.month}`, c = s.code; if (!c) return;
+            const o = info[c] || (info[c] = { ym: '', name: '', type: '', months: new Set() });
+            o.months.add(ym);
+            if (ym > o.ym) { o.ym = ym; o.name = String(s.name || s.cleanedName || '').trim(); o.type = String(s.type || '').trim(); }
+        });
+        const groups = {};
+        Object.keys(info).forEach(c => { const o = info[c]; if (!o.name) return; (groups[o.type + '|' + o.name] = groups[o.type + '|' + o.name] || []).push(c); });
+        const map = {}, blocked = [];
+        Object.values(groups).forEach(codes => {
+            if (codes.length < 2) return;
+            codes.sort((a, b) => info[b].ym.localeCompare(info[a].ym) || a.localeCompare(b));   // 最新月的在前＝統一代碼
+            const clusters = [];   // [{ head, months:Set }]
+            codes.forEach(c => {
+                const hit = clusters.find(k => ![...info[c].months].some(m => k.months.has(m)));
+                if (hit) { map[c] = hit.head; info[c].months.forEach(m => hit.months.add(m)); }
+                else { if (clusters.length) blocked.push(c); clusters.push({ head: c, months: new Set(info[c].months) }); }
+            });
+        });
+        cvsCodeMergeMap.last = { map, blocked };   // 給驗算看
+        return map;
+    }
+
     function buildCvsTrackerData(stores, logs) {
+        // v627：換號的店先改成統一代碼（複製一份，不動原資料），舊代碼記在 mergedFrom
+        const codeMap = cvsCodeMergeMap(stores);
+        if (Object.keys(codeMap).length) {
+            stores = stores.map(s => codeMap[s.code] ? { ...s, code: codeMap[s.code], _oldCode: s.code } : s);
+            logs = logs.map(l => codeMap[l.code] ? { ...l, code: codeMap[l.code] } : l);
+        }
+        const mergedFrom = {};
+        Object.keys(codeMap).forEach(o => (mergedFrom[codeMap[o]] = mergedFrom[codeMap[o]] || []).push(o));
         const auditStatusMap = {};
         // v25 新增：CVS 是「每月一格」而非日曆逐日攤開，同店多人到訪的訊號沒辦法標在單一天，
         // 改成標在「該月」這一格——只要該月內有任何一天出現同店多人到訪，該月格子就加角標，
@@ -7279,6 +7316,7 @@ const APP_BUILD = { ver: 'v626', time: '2026-12-16 18:00' };
             storeMap[code].firstAuditDay = firstAuditDayMap[code] != null ? firstAuditDayMap[code] : null;
             storeMap[code].lastVisitDate = lv ? `${String(lv.month).padStart(2,'0')}/${String(lv.day).padStart(2,'0')}` : "";
             storeMap[code].crossStaffDaysByMonth = crossStaffDaysByMonth; // v25：整份查表傳下去，渲染時用 code+月份組 key 查
+            if (mergedFrom[code]) storeMap[code].mergedFrom = mergedFrom[code];   // v627：前幾個月用的舊代碼
         });
 
         return Object.values(storeMap).map(store => {
@@ -8901,6 +8939,7 @@ const APP_BUILD = { ver: 'v626', time: '2026-12-16 18:00' };
             const cur = topMonths[0], st = d.history && d.history[cur];
             lines.push([topMonths.slice().reverse().map(m => parseInt(m.slice(4), 10) + '月' + ((d.history || {})[m] || '－')).join(' '), null]);
             if (st && st !== '-') lines.push(st === '〇' ? ['本月查核 已做／應 1 次 ✓', true] : ['本月查核 已做 0／應 1 次・還差 1 次', false]);
+            if (d.mergedFrom && d.mergedFrom.length) lines.push(['舊代碼 ' + d.mergedFrom.join('、'), null]);   // v627 換號接起來的店
         } else {
             (pairs || getAllAchievementMetrics(ch).pairs || []).forEach(p => {
                 if (!(p.doneTest(d) || p.undoneTest(d))) return;

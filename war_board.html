@@ -22,7 +22,7 @@ AI 助理維護說明書（工作原則、必守規則、現行設計、名詞�
    收工蓋章（只更新 time，台灣時區；ver 只要改這一行）：
    sed -i -E "s/(const APP_BUILD = \{ ver: '[^']*', time: ')[^']*'/\1$(TZ=Asia\/Taipei date '+%Y-%m-%d %H:%M')'/" 檔案.html
    time 若留空或仍是 __BUILD_TIME__，徽章退而顯示檔案的最後修改時間（document.lastModified）。 */
-const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
+const APP_BUILD = { war: 1, ver: 'v627', time: '2026-12-17 10:00' };
 (function () {
   function fmtTw(d) {
     try {
@@ -6518,7 +6518,44 @@ const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
     }
 
     // --- CVS：處所查核（〇 = 有查核／▲ = 有到訪無查核／✕ = 未到訪）+ 執行達成 ---
+    // v627：換了代碼的同一家店接起來算（使用者 2026-12-17，原 Power Query 規則＋防呆）。
+    //   PQ：同一個代碼→店名用最新月的；同店名＋同型態→代碼用最新月的。
+    //   防呆：兩個代碼在同一個月同時出現＝兩家不同的店（例如不同縣市的同名分店），不合併。
+    //   回傳 code→統一代碼（只放有換的）；只用在 CVS 三個月視窗（其他通路只看單月，換號不影響）。
+    function cvsCodeMergeMap(stores) {
+        const info = {};   // code → { ym 最新月, name, type, months:Set }
+        stores.forEach(s => {
+            const ym = `${s.year}${s.month}`, c = s.code; if (!c) return;
+            const o = info[c] || (info[c] = { ym: '', name: '', type: '', months: new Set() });
+            o.months.add(ym);
+            if (ym > o.ym) { o.ym = ym; o.name = String(s.name || s.cleanedName || '').trim(); o.type = String(s.type || '').trim(); }
+        });
+        const groups = {};
+        Object.keys(info).forEach(c => { const o = info[c]; if (!o.name) return; (groups[o.type + '|' + o.name] = groups[o.type + '|' + o.name] || []).push(c); });
+        const map = {}, blocked = [];
+        Object.values(groups).forEach(codes => {
+            if (codes.length < 2) return;
+            codes.sort((a, b) => info[b].ym.localeCompare(info[a].ym) || a.localeCompare(b));   // 最新月的在前＝統一代碼
+            const clusters = [];   // [{ head, months:Set }]
+            codes.forEach(c => {
+                const hit = clusters.find(k => ![...info[c].months].some(m => k.months.has(m)));
+                if (hit) { map[c] = hit.head; info[c].months.forEach(m => hit.months.add(m)); }
+                else { if (clusters.length) blocked.push(c); clusters.push({ head: c, months: new Set(info[c].months) }); }
+            });
+        });
+        cvsCodeMergeMap.last = { map, blocked };   // 給驗算看
+        return map;
+    }
+
     function buildCvsTrackerData(stores, logs) {
+        // v627：換號的店先改成統一代碼（複製一份，不動原資料），舊代碼記在 mergedFrom
+        const codeMap = cvsCodeMergeMap(stores);
+        if (Object.keys(codeMap).length) {
+            stores = stores.map(s => codeMap[s.code] ? { ...s, code: codeMap[s.code], _oldCode: s.code } : s);
+            logs = logs.map(l => codeMap[l.code] ? { ...l, code: codeMap[l.code] } : l);
+        }
+        const mergedFrom = {};
+        Object.keys(codeMap).forEach(o => (mergedFrom[codeMap[o]] = mergedFrom[codeMap[o]] || []).push(o));
         const auditStatusMap = {};
         // v25 新增：CVS 是「每月一格」而非日曆逐日攤開，同店多人到訪的訊號沒辦法標在單一天，
         // 改成標在「該月」這一格——只要該月內有任何一天出現同店多人到訪，該月格子就加角標，
@@ -6569,6 +6606,7 @@ const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
             storeMap[code].firstAuditDay = firstAuditDayMap[code] != null ? firstAuditDayMap[code] : null;
             storeMap[code].lastVisitDate = lv ? `${String(lv.month).padStart(2,'0')}/${String(lv.day).padStart(2,'0')}` : "";
             storeMap[code].crossStaffDaysByMonth = crossStaffDaysByMonth; // v25：整份查表傳下去，渲染時用 code+月份組 key 查
+            if (mergedFrom[code]) storeMap[code].mergedFrom = mergedFrom[code];   // v627：前幾個月用的舊代碼
         });
 
         return Object.values(storeMap).map(store => {
@@ -8041,6 +8079,7 @@ const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
             const cur = topMonths[0], st = d.history && d.history[cur];
             lines.push([topMonths.slice().reverse().map(m => parseInt(m.slice(4), 10) + '月' + ((d.history || {})[m] || '－')).join(' '), null]);
             if (st && st !== '-') lines.push(st === '〇' ? ['本月查核 已做／應 1 次 ✓', true] : ['本月查核 已做 0／應 1 次・還差 1 次', false]);
+            if (d.mergedFrom && d.mergedFrom.length) lines.push(['舊代碼 ' + d.mergedFrom.join('、'), null]);   // v627 換號接起來的店
         } else {
             (pairs || getAllAchievementMetrics(ch).pairs || []).forEach(p => {
                 if (!(p.doneTest(d) || p.undoneTest(d))) return;
@@ -15249,6 +15288,8 @@ function sCard(data,p,isSum,canDrill){
   return cardHead(p,isSum,canDrill,'')+body+(ex.length?'<div class="wc-x">'+ex.join('')+'</div>':'')+'</div>';
 }
 const undoneSum=(data,p)=>data.reduce((s,ch)=>{const r=sRow(ch,p);return s+(r?r.pairs.reduce((t,x)=>t+x.undoneCount,0):0)},0);
+/* 營業處卡片照固定順序（BRANCH_ORDER，跟儀表板一樣；使用者 2026-12-17），營業所、業務員照未達／落後多的在前 */
+const brOrd=(a,b)=>a.length===1&&b.length===1?cmpBranch(a[0],b[0]):0;
 function sKidsAll(data,p){const m=new Map();data.forEach(ch=>sKids(ch,p).forEach(q=>{const r=sRow(ch,q);if(r&&r.total)m.set(q.join('|'),q)}));return [...m.values()]}
 /* 進度總覽：讀隱藏的進度表。每列 key＝ALL／b|處／b|處|o|所／…|s|人 */
 const gKey=p=>!p.length?'ALL':['b',p[0]].concat(p[1]?['o',p[1]]:[]).concat(p[2]?['s',p[2]]:[]).join('|');
@@ -15301,12 +15342,12 @@ function renderCards(){
       .map(k=>{const s=k.split('|');return [s[1],s[3],s[5]].filter(Boolean)})
       .filter(q=>!WC.only||lagOf(allCells(G,gKey(q),chans))>0)
       .sort((a,b)=>{const ca=allCells(G,gKey(a),chans),cb=allCells(G,gKey(b),chans);const avg=c=>c.reduce((s,x)=>s+x.w,0)/c.length;
-        return lagOf(cb)-lagOf(ca)||avg(ca)-avg(cb)||zhCompare(a[a.length-1],b[b.length-1])});
+        return brOrd(a,b)||lagOf(cb)-lagOf(ca)||avg(ca)-avg(cb)||zhCompare(a[a.length-1],b[b.length-1])});
     kids.forEach(q=>{cards+=gCard(G,chans,q,false,q.length<3)});
     if(WC.only&&!kids.length)cards+='<div class="wc-empty">沒有落後的'+['營業處','營業所','業務員'][p.length]+'。</div>';
   }else{
     cards+=sCard(data,p,true,false);
-    sKidsAll(data,p).sort((a,b)=>undoneSum(data,b)-undoneSum(data,a)||zhCompare(a[a.length-1],b[b.length-1]))
+    sKidsAll(data,p).sort((a,b)=>brOrd(a,b)||undoneSum(data,b)-undoneSum(data,a)||zhCompare(a[a.length-1],b[b.length-1]))
       .forEach(q=>{cards+=sCard(data,q,false,q.length<3)});
   }
   box.innerHTML=h+(cards||'<div class="wc-empty">這個範圍沒有負責的店家。</div>');
@@ -15328,7 +15369,7 @@ function lineText(){
     cells(p).forEach(x=>L.push('  • '+nm(x)+' '+x.c.txt+(x.c.s==='warn'||x.c.s==='bad'?'（進度落後）':'')));
     const kids=Object.keys(G).filter(k=>k!=='ALL'&&k.split('|').length===2*(p.length+1)&&(p.length?k.startsWith(gKey(p)+'|'):true)&&allCells(G,k,chans).length)
       .map(k=>{const s=k.split('|');return [s[1],s[3],s[5]].filter(Boolean)})
-      .sort((a,b)=>lagC(b).length-lagC(a).length||zhCompare(a[a.length-1],b[b.length-1]));
+      .sort((a,b)=>brOrd(a,b)||lagC(b).length-lagC(a).length||zhCompare(a[a.length-1],b[b.length-1]));
     kids.forEach(q=>{const lg=lagC(q);L.push('','▌ '+q[q.length-1]+(lg.length?'　落後 '+lg.length+' 項':'　進度正常'));lg.forEach(x=>L.push('  • '+nm(x)+' '+x.c.txt))});
   }else{
     const data=(getOverviewChannelData(overviewMonth)||[]).filter(c=>c.total>0);
@@ -15336,7 +15377,7 @@ function lineText(){
       r.pairs.forEach(x=>{if(undoneOnly&&!x.undoneCount)return;const n=chShort(ch.key)+(r.pairs.length>1?' '+x.label:'');
         out.push('  • '+n+(undoneOnly?' 未達 '+x.undoneCount:' 已達 '+x.doneCount+'／未達 '+x.undoneCount))})});return out};
     L.push('▌ '+nameOf(p,true));L.push(...items(p,false));
-    const kids=sKidsAll(data,p).sort((a,b)=>undoneSum(data,b)-undoneSum(data,a)||zhCompare(a[a.length-1],b[b.length-1]));
+    const kids=sKidsAll(data,p).sort((a,b)=>brOrd(a,b)||undoneSum(data,b)-undoneSum(data,a)||zhCompare(a[a.length-1],b[b.length-1]));
     kids.forEach(q=>{const u=undoneSum(data,q);L.push('','▌ '+q[q.length-1]+(u?'　未達 '+u:'　全部已達'));L.push(...items(q,true))});
   }
   /* 未達店家清單（使用者 2026-12-15：只給數字沒用，要知道是哪些店）：兩個頁籤都附在最後 */
