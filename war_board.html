@@ -22,7 +22,7 @@ AI 助理維護說明書（工作原則、必守規則、現行設計、名詞�
    收工蓋章（只更新 time，台灣時區；ver 只要改這一行）：
    sed -i -E "s/(const APP_BUILD = \{ ver: '[^']*', time: ')[^']*'/\1$(TZ=Asia\/Taipei date '+%Y-%m-%d %H:%M')'/" 檔案.html
    time 若留空或仍是 __BUILD_TIME__，徽章退而顯示檔案的最後修改時間（document.lastModified）。 */
-const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
+const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
 (function () {
   function fmtTw(d) {
     try {
@@ -3884,7 +3884,7 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
 /* 💬 LINE：複製純文字（LINE 綠，實心才看得出是按鈕） */
 .war-line{margin-left:10px;padding:7px 14px;font-size:14px;font-weight:800;border:0;border-radius:18px;background:#06c755;color:#fff;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.2)}
 .war-line:hover{background:#05b34c}
-#war-sheet .war-line{flex:0 0 auto;margin:0;height:38px;padding:0 14px}
+#war-sheet .war-line{flex:0 0 auto;margin:0;height:38px;padding:0 10px;font-size:13px}   /* 清單標題那顆縮小，標題才放得下 */
 #war-line-btn{display:none}   /* 桌機用右上角那顆 */
 @media(max-width:768px){
   /* 手機：固定在右下角，卡片滑到哪都按得到；店家清單打開時清單自己有一顆，這顆收起來 */
@@ -3899,20 +3899,23 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
 /* 點數字：從下方滑出店家清單 */
 #war-sheet{position:fixed;inset:0;z-index:9000;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center}
 #war-sheet .ws-box{background:#fff;color:#0f172a;width:100%;max-width:640px;max-height:82vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.2)}
-#war-sheet .ws-h{display:flex;align-items:center;gap:8px;padding:12px 12px 10px 16px;border-bottom:1px solid #e2e8f0}
-#war-sheet .ws-h b{flex:1;font-size:16px;line-height:1.35}
-#war-sheet .ws-h small{display:block;font-size:13px;color:#64748b;font-weight:400}
-#war-sheet .ws-x{flex:0 0 44px;height:44px;border:0;border-radius:22px;background:#f1f5f9;font-size:20px;color:#334155;cursor:pointer}
-#war-sheet .ws-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0 16px}
-#war-sheet .ws-g{position:sticky;top:0;background:#eef2ff;color:#1e3a8a;font-size:14px;font-weight:700;padding:6px 16px}
-#war-sheet .ws-r{padding:8px 16px;border-bottom:1px solid #f1f5f9}
-#war-sheet .ws-t{display:flex;align-items:baseline;gap:8px}
-#war-sheet .ws-n{font-size:15px;font-weight:700;flex:1;min-width:0}
-#war-sheet .ws-lv{flex:0 0 auto;font-size:13px;font-weight:700;color:#1e3a8a;background:#eef2ff;border-radius:6px;padding:1px 8px}
-#war-sheet .ws-m{font-size:13px;color:#64748b;margin-top:1px}
-#war-sheet .ws-d{font-size:13px;color:#475569;margin-top:2px;font-variant-numeric:tabular-nums}
-#war-sheet .ws-d .no{color:#b91c1c;font-weight:700}
-#war-sheet .ws-d .ok{color:#15803d}
+/* 標題一行（太長用…收掉，不換行）；店家一家一格（grid）：第一行 店名｜等級｜最後到訪，第二行 各項目的短標籤（使用者 2026-12-16：不要被換行、不要太多空白） */
+#war-sheet .ws-h{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid #e2e8f0}
+#war-sheet .ws-h b{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#war-sheet .ws-h small{flex:0 0 auto;font-size:13px;color:#64748b;font-weight:400;white-space:nowrap}
+#war-sheet .ws-x{flex:0 0 40px;height:40px;border:0;border-radius:20px;background:#f1f5f9;font-size:18px;color:#334155;cursor:pointer}
+#war-sheet .ws-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 0 16px}
+#war-sheet .ws-g{position:sticky;top:0;background:#eef2ff;color:#1e3a8a;font-size:14px;font-weight:700;padding:5px 14px;z-index:1}
+#war-sheet .ws-r{display:grid;grid-template-columns:minmax(0,1fr) auto 3.4em;align-items:center;column-gap:8px;row-gap:3px;padding:7px 14px;border-bottom:1px solid #f1f5f9}
+#war-sheet .ws-n{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#war-sheet .ws-lv{font-size:12px;font-weight:700;color:#1e3a8a;background:#eef2ff;border-radius:6px;padding:1px 6px;white-space:nowrap}
+#war-sheet .ws-lv:empty{display:none}
+#war-sheet .ws-last{font-size:12px;color:#64748b;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#war-sheet .ws-c{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+#war-sheet .ws-m{font-style:normal;font-size:12px;color:#64748b;white-space:nowrap;margin-right:4px}
+#war-sheet .ws-c span{font-size:13px;font-weight:700;border-radius:5px;padding:1px 6px;white-space:nowrap;font-variant-numeric:tabular-nums;background:#f1f5f9;color:#475569}
+#war-sheet .ws-c .no{background:#fee2e2;color:#b91c1c}
+#war-sheet .ws-c .ok{background:#dcfce7;color:#15803d;font-weight:400}
 #war-sheet .ws-empty{padding:24px 16px;font-size:15px;color:#475569}
 #sv-import-done-badge{display:none!important}
 /* ---- 手機卡片（一個單位一張卡） ---- */
@@ -3973,6 +3976,20 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
 #war-cards .s-done i{background:#0d9488}#war-cards .s-ok i{background:#93c5fd}#war-cards .s-warn i{background:#fcd34d}#war-cards .s-bad i{background:#fca5a5}
 #war-cards .s-done .wc-v{color:#0f766e}#war-cards .s-warn .wc-v{color:#b45309}#war-cards .s-bad .wc-v{color:#b91c1c}
 #war-cards .wc-empty{font-size:15px;color:#475569;padding:16px 4px}
+/* 卡片四種東西要分得出來（使用者 2026-12-16）：通路＝深色小標籤、同通路幾行用左邊色條框成一組；任務＝一般字淡一級；
+   進度條＝細條；家數＝靠右，「已達／未達」小灰字、數字大（未達有數字才紅） */
+#war-cards .wc-grp{border-left:3px solid #c7d2fe;padding:3px 0 3px 8px;margin:6px 0 0}
+#war-cards .wc-grp+.wc-grp{border-top:0}
+#war-cards .wc-l:not(.wc-g){grid-template-columns:2.9em 2.2em 1fr 3.9em 4.6em;gap:6px;padding:3px 0}
+#war-cards .wc-g{grid-template-columns:2.9em 2.2em 1fr 4.4em}
+#war-cards .wc-chn{display:inline-block;justify-self:start;font-size:12px!important;font-weight:800;color:#fff!important;background:#1e3a8a;border-radius:5px;padding:2px 5px;text-decoration:none!important;line-height:1.3}
+#war-cards .wc-lab{font-size:13px;font-weight:400;color:#64748b}
+#war-cards .wc-track{height:8px;border-radius:4px}
+#war-cards .wc-v span{font-size:12px;color:#94a3b8;font-weight:400}
+#war-cards .wc-v b{font-size:16px}
+#war-cards a.wc-d b{color:#15803d}
+#war-cards a.wc-u.bad b{color:#b91c1c;font-weight:800}
+#war-cards a.wc-u.zero b{color:#94a3b8}
 @media(max-width:768px){
   /* 手機：拿掉最上面的儀表板導覽列；關閉鈕也收掉（關掉會跑到手機上用不到的主表，回不來） */
   #app>.header,#overview-close-btn{display:none!important}
@@ -6703,6 +6720,9 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
     function computeThresholdAchievements(store, cfg, counts) {
         store.achieveResults = {};
         cfg.achievements.forEach(def => {
+            // v626：不是次數門檻的項目（訪頻追追追的「陳列」查核，由雲端段加進來；儀表板本身沒有）：evaluate 直接回 已達／未達／null；
+            //   dayOf＝進度總覽「哪天達成」、lines＝店家清單那幾行，見 getGanttDayFn／getGanttVisitDef／ovStoreLines
+            if (def.evaluate) { store.achieveResults[def.key] = def.evaluate(store); return; }
             const overrideThreshold = def.overrides && def.overrides[store.type] && def.overrides[store.type][store.storeLevel];
             const threshold = overrideThreshold !== undefined ? overrideThreshold : def.thresholds[store.storeLevel];
             if (threshold === undefined) { store.achieveResults[def.key] = null; return; }
@@ -7780,7 +7800,7 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
         if (cfg.achievements && cfg.achievements.length) {
             return {
                 pairs: cfg.achievements.map(def => ({
-                    label: def.label, doneLabel: `${def.label}已達`, undoneLabel: `${def.label}未達`,
+                    key: def.key, label: def.label, doneLabel: `${def.label}已達`, undoneLabel: `${def.label}未達`,
                     doneTest: d => d.achieveResults && d.achieveResults[def.key] === '已達',
                     undoneTest: d => d.achieveResults && d.achieveResults[def.key] === '未達',
                 })),
@@ -7951,6 +7971,7 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
             return d => ovNthDay(d, '巡', (d.storeLevel || '').slice(-1) === 'A' ? 4 : 2);
         }
         const def = cfg.achievements && cfg.achievements.find(x => x.label === p.label);
+        if (def && def.dayOf) return d => def.dayOf(d);   // v626 evaluate 型項目（見 computeThresholdAchievements）
         return def ? (d => ovThresholdDay(d, def)) : null;
     }
     // v255：「訪天次進度」定義——每家店的需求＝達標門檻（例：五大A 訪頻 8），進度＝累計「有到訪的天數」（同店同日多筆只算 1，
@@ -7964,7 +7985,7 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
             return { th: d => ((d.storeLevel || '').slice(-1) === 'A' ? 4 : 2), metric: c => c['巡'] || 0 };
         }
         const def = cfg.achievements && cfg.achievements.find(x => x.label === p.label);
-        if (!def) return null;
+        if (!def || def.evaluate) return null;   // v626 evaluate 型項目不是次數，進度總覽照店家數算
         return { th: d => { const ov = def.overrides && def.overrides[d.type] && def.overrides[d.type][d.storeLevel]; return ov !== undefined ? ov : def.thresholds[d.storeLevel]; }, metric: def.metric };
     }
     /* v625（原在訪頻追追追雲端段 rowLines，搬來共用）：一家店要寫的幾行 [文字, 已做到 true／沒做到 false／一般 null]。
@@ -7980,6 +8001,8 @@ const APP_BUILD = { war: 1, ver: 'v625', time: '2026-12-15 12:00' };
         } else {
             (pairs || getAllAchievementMetrics(ch).pairs || []).forEach(p => {
                 if (!(p.doneTest(d) || p.undoneTest(d))) return;
+                const own = (CHANNELS[ch].achievements || []).find(x => x.key === p.key);
+                if (own && own.lines) { lines.push(...own.lines(d)); return; }   // v626 evaluate 型項目自己給文字
                 const vd = getGanttVisitDef(ch, p); if (!vd) return;
                 const need = vd.th(d), have = vd.metric(d.counts || {}); if (need == null) return;
                 lines.push(have >= need ? [p.label + ' 已做 ' + have + '／應 ' + need + ' 次 ✓', true] : [p.label + ' 已做 ' + have + '／應 ' + need + ' 次・還差 ' + (need - have) + ' 次', false]);
@@ -15054,6 +15077,48 @@ const SCOPE_KEY='war-scope-v1';   /* 記住上次選的範圍 {b:營業處, o:�
 ['dragover','drop'].forEach(t=>window.addEventListener(t,e=>{if(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files')){e.preventDefault();e.stopImmediatePropagation()}},true));
 resetApp=function(){repick()};
 const $=id=>document.getElementById(id),msg=t=>$('cl-msg').textContent=t;
+/* ---- 陳列查核（使用者 2026-12-16）：contract 看板查的就是傳統通路的店，跟訪頻合在一起看 → 傳統通路第二個達成項目「陳列」。
+   只有訪頻追追追讀，儀表板不讀（使用者 2026-12-16）；儀表板只提供「evaluate 型達成項目」的掛鉤（computeThresholdAchievements）。
+   使用者同意：只讀「傳統年度專屬陳列區查核」已共用的試算表（店家名冊＝哪家店要查哪些品項；處理層＝GAS 整理好的查核紀錄），不送出任何資料。
+   判斷跟 contract 看板（frmpdke/contract_board.html 的 _storeStatus）同一套：名冊上該店有填的品項（菸／啤酒／烈酒／系統店），
+   當月處理層都有「店家代碼＋分類」的紀錄＝已達；少一項＝未達；名冊上沒有的店＝不適用（不算分母）。
+   以店為單位（使用者 2026-12-16：一家店可能要查 3 種，進一次店一起查完，所以算家數；店家清單列出還缺哪幾項）。
+   選了處就只抓那個處（同 contract 看板 1.3.0：處理層的營業處偶有空白，一併抓回，最後用店家代碼對）。
+   讀不到（沒網路、試算表改權限）：陳列一律不適用，其他數字照常，提示一行。年度換新試算表時改 CT_SHEET_ID。 */
+const CT_SHEET_ID='1Z6-FwvBf2AQT5_kB0mgpPDnVXBMOTIh4xhWMeaaTG_4',CT_ITEMS=['菸','啤酒','烈酒','系統店'];
+let CT={need:null,done:null};
+async function ctGet(sheet,labels,letters,where){
+  const get=async tq=>{const u='https://docs.google.com/spreadsheets/d/'+CT_SHEET_ID+'/gviz/tq?tqx=out:csv&headers=1&sheet='+encodeURIComponent(sheet)+(tq?'&tq='+encodeURIComponent(tq):'');
+    const r=await fetch(u,{cache:'no-store'}),t=await r.text();if(!r.ok||/^\s*</.test(t))throw new Error('讀不到陳列查核試算表');return parseCSVText(t)};
+  let rows=await get('select '+letters.join(',')+(where?' where '+where:'')),h=(rows[0]||[]).map(x=>String(x).trim());
+  if(labels.some((l,i)=>h[i]!==l)){rows=await get('');h=(rows[0]||[]).map(x=>String(x).trim())}   /* 欄位順序變了：抓整張、照欄名找 */
+  const idx=labels.map(l=>h.indexOf(l));if(idx.some(i=>i<0))throw new Error('陳列查核試算表的欄位對不上');
+  return rows.slice(1).map(r=>idx.map(i=>String(r[i]==null?'':r[i]).trim()));
+}
+async function ctLoad(area){
+  const lit=v=>v.includes("'")?'"'+v+'"':"'"+v+"'";
+  try{
+    const [pop,proc]=await Promise.all([
+      ctGet('店家名冊',['營業處','店家代碼',...CT_ITEMS],['A','F','H','I','J','K'],area?'A='+lit(area):''),
+      ctGet('處理層',['營業處名稱','店家代碼','分類','日期'],['B','G','J','L'],area?'B='+lit(area)+" or B is null or B=''":'')]);
+    const need=new Map(),done=new Map();
+    pop.forEach(r=>{if(!r[1])return;const it=CT_ITEMS.filter((x,i)=>r[i+2]!=='');if(it.length)need.set(r[1],it)});
+    /* done：「代碼|品項|YYYYMM」→ 當月最早查核那天 */
+    proc.forEach(r=>{const m=/(\d{4})\D(\d{1,2})\D(\d{1,2})/.exec(r[3]);if(!r[1]||!r[2]||!m)return;
+      const k=r[1]+'|'+r[2]+'|'+m[1]+m[2].padStart(2,'0'),day=+m[3];if(!done.has(k)||day<done.get(k))done.set(k,day)});
+    CT={need,done};
+  }catch(e){CT={need:null,done:null};setTimeout(()=>_showToast('陳列查核資料讀不到，傳統通路先只看訪頻',5000),1500)}
+}
+function ctEval(s){
+  const it=CT.need&&CT.need.get(s.code);if(!it||!s.ym)return null;
+  const miss=[];let day=0;
+  it.forEach(x=>{const dd=CT.done.get(s.code+'|'+x+'|'+s.ym);if(dd==null)miss.push(x);else day=Math.max(day,dd)});
+  s.ctNeed=it;s.ctMiss=miss;s.ctDay=miss.length?null:day;
+  return miss.length?'未達':'已達';
+}
+/* thresholds 留空：主要組合的等級只看訪頻那張表；dayOf＝進度總覽「哪天達成」；lines＝店家清單那一行 */
+CHANNELS.traditional.achievements.push({key:'display',label:'陳列',thresholds:{},evaluate:ctEval,dayOf:d=>d.ctDay,
+  lines:d=>!d.ctNeed?[]:[d.ctMiss.length?['陳列 待查 '+d.ctMiss.join('、'),false]:['陳列 已查 '+d.ctNeed.join('、')+' ✓',true]]});
 /* 資料時間：算好放 STAMP，由下面的 decorate() 放到訪頻追追追標題下（換月份、切頁籤會重畫標題，所以每次重畫都補回去） */
 const scopeText=sc=>!sc.b?'全台':[sc.b,sc.o,sc.s].filter(Boolean).join('・');
 let STAMP=null;
@@ -15255,10 +15320,25 @@ function storesOf(ch,b,o,s,ach,ym){
 /* rowLines：一家店要顯示的幾行 [文字, 已做到 true／沒做到 false／一般 null]；畫面（rowHtml）跟 💬 LINE（rowText）都用這一份。
    v625 起本體在儀表板 ovStoreLines（匯出「未達店家」也用它），這裡不另寫 */
 const rowLines=(d,ch)=>ovStoreLines(d,ch);
+/* 畫面用短標籤（LINE 文字照用完整句）：「訪頻 已做 1／應 2 次・還差 1 次」→「訪頻 1/2」；「陳列 已查 菸 ✓」→「陳列 ✓」；
+   「最後 12/14 某人」「本期沒有到訪紀錄」放到右上角那格 */
+/* 狀態只用 ✔／✖ 和顏色（使用者 2026-12-16：不要「陳列待查菸」這種字）：「訪頻 ✔」「訪頻 ✖ 1/2」；陳列每個品項一格「菸 ✔」「啤酒 ✖」 */
+function chipText(t,ok){
+  const m=/^(?:本月)?(\S+) 已做 (\d+)?／應 (\d+) 次/.exec(t);
+  if(m)return m[1]+(ok?' ✔':' ✖ '+(m[2]||0)+'/'+m[3]);
+  return t;
+}
 function rowHtml(d,ch){
-  return '<div class="ws-r"><div class="ws-t"><span class="ws-n">'+esc(d.cleanedName||d.name||d.code)+'</span>'+(d.storeLevel?'<span class="ws-lv">'+esc(d.storeLevel)+'</span>':'')+'</div>'
-    +'<div class="ws-m">'+esc([d.type,d.code].filter(Boolean).join('｜'))+'</div>'
-    +rowLines(d,ch).map(([t,ok])=>'<div class="ws-d">'+(ok==null?esc(t):'<span class="'+(ok?'ok':'no')+'">'+esc(t)+'</span>')+'</div>').join('')+'</div>';
+  let last='未到訪';const chips=[];
+  rowLines(d,ch).forEach(([t,ok])=>{
+    if(/^最後 /.test(t)){last=t.split(' ')[1];return}
+    if(t==='本期沒有到訪紀錄')return;
+    if(/^陳列 /.test(t)&&d.ctNeed){d.ctNeed.forEach(it=>{const no=d.ctMiss.includes(it);chips.push('<span class="'+(no?'no':'ok')+'">'+esc(it)+(no?' ✖':' ✔')+'</span>')});return}
+    chips.push('<span'+(ok==null?'':' class="'+(ok?'ok':'no')+'"')+'>'+esc(chipText(t,ok))+'</span>');
+  });
+  /* 該有的都要有（使用者 2026-12-16）：店名、等級、最後到訪／型態｜店碼＋各項狀態 */
+  return '<div class="ws-r"><span class="ws-n">'+esc(d.cleanedName||d.name||d.code)+'</span><span class="ws-lv">'+esc(d.storeLevel||'')+'</span><span class="ws-last">'+esc(last)+'</span>'
+    +'<div class="ws-c"><em class="ws-m">'+esc([d.type,d.code].filter(Boolean).join('｜'))+'</em>'+chips.join('')+'</div></div>';
 }
 function rowText(d,ch){
   return ['  • '+(d.cleanedName||d.name||d.code)+(d.code?' ('+d.code+')':'')+(d.storeLevel?'｜'+d.storeLevel:'')].concat(rowLines(d,ch).map(([t])=>'     └ '+t)).join('\n');
@@ -15268,15 +15348,15 @@ function openSheet(q){
   closeSheet();
   const who=q.s||q.o||q.b||'全部',chL=(CHANNELS[q.ch]||{}).label||'';
   const sh=document.createElement('div');sh.id='war-sheet';
-  sh.innerHTML='<div class="ws-box" role="dialog"><div class="ws-h"><b></b><button type="button" class="war-line" hidden title="把這張清單整理成文字複製起來，到 LINE 貼上">💬 LINE</button><button type="button" class="ws-x" aria-label="關閉">✕</button></div><div class="ws-list"><div class="ws-empty">整理中…</div></div></div>';
-  sh.querySelector('.ws-h b').textContent=who+'・'+chL+(q.ach?'・'+q.ach:'');
+  sh.innerHTML='<div class="ws-box" role="dialog"><div class="ws-h"><b></b><button type="button" class="war-line" hidden title="把這張清單整理成文字複製起來，到 LINE 貼上">LINE</button><button type="button" class="ws-x" aria-label="關閉">✕</button></div><div class="ws-list"><div class="ws-empty">整理中…</div></div></div>';
+  sh.querySelector('.ws-h b').textContent=who+'・'+chShort(q.ch)+(q.ach?'・'+q.ach:'');
   sh.onclick=e=>{if(e.target===sh||e.target.closest('.ws-x'))closeSheet()};
   document.body.appendChild(sh);
   setTimeout(()=>{
     let rows=storesOf(q.ch,q.b,q.o,q.s,q.ach,q.ym);
-    if(q.alt&&!rows.length){rows=storesOf(q.ch,q.b,q.o,q.s,q.alt,q.ym);sh.querySelector('.ws-h b').textContent=who+'・'+chL+'・'+q.alt}
+    if(q.alt&&!rows.length){rows=storesOf(q.ch,q.b,q.o,q.s,q.alt,q.ym);sh.querySelector('.ws-h b').textContent=who+'・'+chShort(q.ch)+'・'+q.alt}
     rows.sort((a,b)=>zhCompare(a.mainStaff||'',b.mainStaff||'')||zhCompare(a.cleanedName||a.name||'',b.cleanedName||b.name||''));
-    const h=sh.querySelector('.ws-h b'),sm=document.createElement('small');sm.textContent='共 '+rows.length+' 家';h.appendChild(sm);
+    const h=sh.querySelector('.ws-h b'),sm=document.createElement('small');sm.textContent=rows.length+' 家';h.after(sm);   /* 家數放標題外面：標題太長被…收掉時家數還看得到 */
     const list=sh.querySelector('.ws-list');
     if(!rows.length){list.innerHTML='<div class="ws-empty">沒有店家。</div>';return}
     const group=!q.s&&new Set(rows.map(r=>r.mainStaff)).size>1,cnt={};
@@ -15356,6 +15436,7 @@ async function load(){
     try{saved=JSON.parse(localStorage.getItem(SCOPE_KEY)||'null');repickNow=sessionStorage.getItem('war-repick')==='1';sessionStorage.removeItem('war-repick')}catch(e){}
     const sc=(saved&&!repickNow)?saved:await showPicker(months,saved||{b:'',o:'',s:''});
     try{localStorage.setItem(SCOPE_KEY,JSON.stringify(sc))}catch(e){}
+    const ctP=ctLoad(sc.b||'');   /* 陳列查核跟下載同時跑，算之前等它 */
     /* 選好（或記住的）範圍開始讀之後，隨時可以取消重選：重新整理頁面＝下載、計算全部停掉，記憶體也放掉，回到選單（使用者 2026-12-15） */
     $('cl-cancel').hidden=false;
     const t1=performance.now();let done=0,all=0;const show=()=>msg('範圍：'+scopeText(sc)+'\n下載資料 '+done+'/'+all+'（'+months.join('、')+'）\n已經過 '+sec(t1));
@@ -15364,7 +15445,7 @@ async function load(){
     const files=await svCloudFiles(months,sc,(k,n)=>{done=k;all=n;show()});
     clearInterval(timer);const tDown=sec(t1),t2=performance.now();
     window.__warScope=sc;document.body.classList.add('war-sc-'+(sc.s?'s':sc.o?'o':sc.b?'b':'all'));
-    msg('範圍：'+scopeText(sc)+'\n計算中…');await new Promise(r=>setTimeout(r,50));   /* 先畫出「計算中」再開始算 */
+    msg('範圍：'+scopeText(sc)+'\n計算中…');await Promise.race([ctP,new Promise(r=>setTimeout(r,20000))]);await new Promise(r=>setTimeout(r,50));   /* 先畫出「計算中」再開始算 */
     await processFiles(files);
     $('cl-cancel').hidden=true;$('cloud').classList.add('off');
     const time='找月份 '+tFind+'｜下載 '+tDown+'｜計算 '+sec(t2);

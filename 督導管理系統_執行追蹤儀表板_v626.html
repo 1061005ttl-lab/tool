@@ -22,7 +22,7 @@ AI 助理維護說明書（工作原則、必守規則、現行設計、名詞�
    收工蓋章（只更新 time，台灣時區；ver 只要改這一行）：
    sed -i -E "s/(const APP_BUILD = \{ ver: '[^']*', time: ')[^']*'/\1$(TZ=Asia\/Taipei date '+%Y-%m-%d %H:%M')'/" 檔案.html
    time 若留空或仍是 __BUILD_TIME__，徽章退而顯示檔案的最後修改時間（document.lastModified）。 */
-const APP_BUILD = { ver: 'v625', time: '2026-12-15 12:00' };
+const APP_BUILD = { ver: 'v626', time: '2026-12-16 18:00' };
 (function () {
   function fmtTw(d) {
     try {
@@ -7473,6 +7473,9 @@ const APP_BUILD = { ver: 'v625', time: '2026-12-15 12:00' };
     function computeThresholdAchievements(store, cfg, counts) {
         store.achieveResults = {};
         cfg.achievements.forEach(def => {
+            // v626：不是次數門檻的項目（訪頻追追追的「陳列」查核，由雲端段加進來；儀表板本身沒有）：evaluate 直接回 已達／未達／null；
+            //   dayOf＝進度總覽「哪天達成」、lines＝店家清單那幾行，見 getGanttDayFn／getGanttVisitDef／ovStoreLines
+            if (def.evaluate) { store.achieveResults[def.key] = def.evaluate(store); return; }
             const overrideThreshold = def.overrides && def.overrides[store.type] && def.overrides[store.type][store.storeLevel];
             const threshold = overrideThreshold !== undefined ? overrideThreshold : def.thresholds[store.storeLevel];
             if (threshold === undefined) { store.achieveResults[def.key] = null; return; }
@@ -8700,7 +8703,7 @@ const APP_BUILD = { ver: 'v625', time: '2026-12-15 12:00' };
         if (cfg.achievements && cfg.achievements.length) {
             return {
                 pairs: cfg.achievements.map(def => ({
-                    label: def.label, doneLabel: `${def.label}已達`, undoneLabel: `${def.label}未達`,
+                    key: def.key, label: def.label, doneLabel: `${def.label}已達`, undoneLabel: `${def.label}未達`,
                     doneTest: d => d.achieveResults && d.achieveResults[def.key] === '已達',
                     undoneTest: d => d.achieveResults && d.achieveResults[def.key] === '未達',
                 })),
@@ -8871,6 +8874,7 @@ const APP_BUILD = { ver: 'v625', time: '2026-12-15 12:00' };
             return d => ovNthDay(d, '巡', (d.storeLevel || '').slice(-1) === 'A' ? 4 : 2);
         }
         const def = cfg.achievements && cfg.achievements.find(x => x.label === p.label);
+        if (def && def.dayOf) return d => def.dayOf(d);   // v626 evaluate 型項目（見 computeThresholdAchievements）
         return def ? (d => ovThresholdDay(d, def)) : null;
     }
     // v255：「訪天次進度」定義——每家店的需求＝達標門檻（例：五大A 訪頻 8），進度＝累計「有到訪的天數」（同店同日多筆只算 1，
@@ -8884,7 +8888,7 @@ const APP_BUILD = { ver: 'v625', time: '2026-12-15 12:00' };
             return { th: d => ((d.storeLevel || '').slice(-1) === 'A' ? 4 : 2), metric: c => c['巡'] || 0 };
         }
         const def = cfg.achievements && cfg.achievements.find(x => x.label === p.label);
-        if (!def) return null;
+        if (!def || def.evaluate) return null;   // v626 evaluate 型項目不是次數，進度總覽照店家數算
         return { th: d => { const ov = def.overrides && def.overrides[d.type] && def.overrides[d.type][d.storeLevel]; return ov !== undefined ? ov : def.thresholds[d.storeLevel]; }, metric: def.metric };
     }
     /* v625（原在訪頻追追追雲端段 rowLines，搬來共用）：一家店要寫的幾行 [文字, 已做到 true／沒做到 false／一般 null]。
@@ -8900,6 +8904,8 @@ const APP_BUILD = { ver: 'v625', time: '2026-12-15 12:00' };
         } else {
             (pairs || getAllAchievementMetrics(ch).pairs || []).forEach(p => {
                 if (!(p.doneTest(d) || p.undoneTest(d))) return;
+                const own = (CHANNELS[ch].achievements || []).find(x => x.key === p.key);
+                if (own && own.lines) { lines.push(...own.lines(d)); return; }   // v626 evaluate 型項目自己給文字
                 const vd = getGanttVisitDef(ch, p); if (!vd) return;
                 const need = vd.th(d), have = vd.metric(d.counts || {}); if (need == null) return;
                 lines.push(have >= need ? [p.label + ' 已做 ' + have + '／應 ' + need + ' 次 ✓', true] : [p.label + ' 已做 ' + have + '／應 ' + need + ' 次・還差 ' + (need - have) + ' 次', false]);
