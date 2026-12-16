@@ -3993,7 +3993,8 @@ const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
 /* 讀得清楚優先（使用者 2026-12-16：業務員有的年紀大，灰字看了不舒服一律黑字；內外間距縮小，空間拿來放大字） */
 #war-stamp{color:#0f172a;font-size:14px;padding:5px 8px}
 #war-cards{gap:6px;padding:6px 4px 24px}
-@media(max-width:768px){#page-view:has(#war-cards){padding-left:0;padding-right:0}}
+@media(max-width:768px){#page-view:has(#war-cards){padding-left:0;padding-right:0}
+  #war-cards{padding-bottom:84px}}   /* 上一行把底部留白蓋掉了：要留給右下角 LINE 鈕，最後一張卡才不會被擋 */
 #war-cards .wc{padding:6px 8px;border-radius:10px}
 #war-cards .wc-h{margin-bottom:0}
 #war-cards .wc-name{font-size:20px}
