@@ -3990,6 +3990,48 @@ const APP_BUILD = { war: 1, ver: 'v626', time: '2026-12-16 18:00' };
 #war-cards a.wc-d b{color:#15803d}
 #war-cards a.wc-u.bad b{color:#b91c1c;font-weight:800}
 #war-cards a.wc-u.zero b{color:#94a3b8}
+/* 讀得清楚優先（使用者 2026-12-16：業務員有的年紀大，灰字看了不舒服一律黑字；內外間距縮小，空間拿來放大字） */
+#war-stamp{color:#0f172a;font-size:14px;padding:5px 8px}
+#war-cards{gap:6px;padding:6px 4px 24px}
+@media(max-width:768px){#page-view:has(#war-cards){padding-left:0;padding-right:0}}
+#war-cards .wc{padding:6px 8px;border-radius:10px}
+#war-cards .wc-h{margin-bottom:0}
+#war-cards .wc-name{font-size:20px}
+#war-cards .wc-n{color:#0f172a;font-size:15px}
+#war-cards .wc-grp{padding:1px 0 1px 6px;margin:4px 0 0}
+#war-cards .wc-l:not(.wc-g){grid-template-columns:3.1em 2.5em 1fr 4.3em 5.1em;gap:5px;padding:2px 0;font-size:16px}
+#war-cards .wc-g{grid-template-columns:3.1em 2.5em 1fr 4.6em;gap:5px;padding:2px 0;font-size:16px}
+#war-cards .wc-chn{font-size:14px!important;padding:2px 5px}
+/* 各通路分得出來（使用者 2026-12-16：不要花俏、看得出來就好）：每個通路一個沉穩的顏色，只用在標籤、左色條、很淡的底色；
+   紅、綠留給未達／已達與進度條，通路不用紅綠 */
+#war-cards .wc-grp{--cc:#475569;--ct:#f8fafc;border-left:4px solid var(--cc);background:var(--ct);border-radius:0 6px 6px 0;padding:2px 4px 2px 6px;margin:5px 0 0}
+#war-cards .wc-grp .wc-chn{background:var(--cc)}
+#war-cards .ch-cvs{--cc:#1d4ed8;--ct:#eff6ff}
+#war-cards .ch-supermarket{--cc:#0e7490;--ct:#ecfeff}
+#war-cards .ch-traditional{--cc:#92400e;--ct:#fffbeb}
+#war-cards .ch-bulk{--cc:#6d28d9;--ct:#f5f3ff}
+#war-cards .ch-rtd{--cc:#334155;--ct:#f1f5f9}
+#war-cards .wc-lab{font-size:16px;font-weight:700;color:#0f172a}
+#war-cards .wc-track{height:10px;border-radius:5px}
+#war-cards .wc-v span{font-size:14px;color:#0f172a}
+#war-cards .wc-v b{font-size:20px}
+#war-cards a.wc-u{padding-left:4px!important}
+#war-cards a.wc-u.zero,#war-cards a.wc-u.zero b,#war-cards .wc-v a.zero{color:#0f172a}
+#war-cards .wc-x{font-size:14px;color:#0f172a}
+#war-cards .wc-crumb span,#war-cards .wc-empty,#war-cards .wc-bar2{color:#0f172a}
+#war-sheet .ws-box{max-height:90vh}
+#war-sheet .ws-h{padding:5px 5px 5px 8px;gap:6px}
+#war-sheet .ws-h b{font-size:18px}
+#war-sheet .ws-h small{font-size:15px;color:#0f172a}
+#war-sheet .ws-g{font-size:16px;padding:4px 8px}
+#war-sheet .ws-r{grid-template-columns:minmax(0,1fr) auto 3.3em;column-gap:6px;row-gap:3px;padding:6px 8px}
+#war-sheet .ws-n{font-size:18px}
+#war-sheet .ws-lv{font-size:14px}
+#war-sheet .ws-last{font-size:15px;color:#0f172a}
+#war-sheet .ws-m{font-size:14px;color:#0f172a;margin-right:2px}
+#war-sheet .ws-c span{font-size:15px;padding:1px 5px;color:#0f172a}
+#war-sheet .ws-c .ok{font-weight:700}
+#war-sheet .ws-empty{color:#0f172a}
 @media(max-width:768px){
   /* 手機：拿掉最上面的儀表板導覽列；關閉鈕也收掉（關掉會跑到手機上用不到的主表，回不來） */
   #app>.header,#overview-close-btn{display:none!important}
@@ -15194,7 +15236,7 @@ function sCard(data,p,isSum,canDrill){
   let body='';const ex=[];
   data.forEach(ch=>{
     const r=sRow(ch,p);if(!r||!r.total)return;
-    body+='<div class="wc-grp">';
+    body+='<div class="wc-grp ch-'+ch.key+'">';
     r.pairs.forEach((x,i)=>{const all=x.doneCount+x.undoneCount,w=all?x.doneCount/all*100:0;
       body+='<div class="wc-l">'+(i?'<span></span>':'<a class="wc-chn" data-wj="'+q6(ch,p,null)+'" title="'+esc(ch.label)+'全部 '+r.total+' 家">'+esc(chShort(ch.key))+'</a>')
         +'<span class="wc-lab">'+(r.pairs.length>1?esc(x.label):'')+'</span><span class="wc-track"><i style="width:'+w.toFixed(1)+'%"></i></span>'
@@ -15227,7 +15269,7 @@ function gCard(G,chans,p,isSum,canDrill){
   const lag=lagOf(all);
   let h=cardHead(p,isSum,canDrill,lag?'<span class="wc-lag'+(all.some(c=>c.s==='bad')?'':' warn')+'">落後 '+lag+' 項</span>':'');
   chans.forEach(ch=>{const cells=(G[k]||{})[ch];if(!cells||!cells.length)return;
-    h+='<div class="wc-grp">';
+    h+='<div class="wc-grp ch-'+ch+'">';
     cells.forEach((c,i)=>{h+='<div class="wc-l wc-g s-'+c.s+'" data-n="'+esc(k)+'" data-c="'+esc(c.id)+'">'+(i?'<span></span>':'<span class="wc-chn">'+esc(chShort(ch))+'</span>')
       +'<span class="wc-lab">'+(cells.length>1?esc(c.label):'')+'</span><span class="wc-track"><i style="width:'+c.w+'%"></i>'+(c.x!=null&&c.s!=='done'?'<u style="left:'+c.x+'%"></u>':'')+'</span><span class="wc-v"><b>'+esc(c.txt)+'</b><em>›</em></span></div>'});
     h+='</div>';
@@ -15325,7 +15367,7 @@ const rowLines=(d,ch)=>ovStoreLines(d,ch);
 /* 狀態只用 ✔／✖ 和顏色（使用者 2026-12-16：不要「陳列待查菸」這種字）：「訪頻 ✔」「訪頻 ✖ 1/2」；陳列每個品項一格「菸 ✔」「啤酒 ✖」 */
 function chipText(t,ok){
   const m=/^(?:本月)?(\S+) 已做 (\d+)?／應 (\d+) 次/.exec(t);
-  if(m)return m[1]+(ok?' ✔':' ✖ '+(m[2]||0)+'/'+m[3]);
+  if(m){const n=m[1]==='訪頻'?'訪':m[1];return n+(ok?' ✔':' '+(m[2]||0)+'/'+m[3])}   /* 「訪 ✔」綠／「訪 0/1」紅（使用者 2026-12-16） */
   return t;
 }
 function rowHtml(d,ch){
