@@ -15101,19 +15101,19 @@ async function ctLoad(area){
     const [pop,proc]=await Promise.all([
       ctGet('店家名冊',['營業處','店家代碼',...CT_ITEMS],['A','F','H','I','J','K'],area?'A='+lit(area):''),
       ctGet('處理層',['營業處名稱','店家代碼','分類','日期'],['B','G','J','L'],area?'B='+lit(area)+" or B is null or B=''":'')]);
-    const need=new Map(),done=new Map();
+    const need=new Map(),done=new Map(),cnt=new Map();
     pop.forEach(r=>{if(!r[1])return;const it=CT_ITEMS.filter((x,i)=>r[i+2]!=='');if(it.length)need.set(r[1],it)});
-    /* done：「代碼|品項|YYYYMM」→ 當月最早查核那天 */
+    /* done：「代碼|品項|YYYYMM」→ 當月最早查核那天；cnt＝當月查了幾次（處理層筆數，店家清單顯示用） */
     proc.forEach(r=>{const m=/(\d{4})\D(\d{1,2})\D(\d{1,2})/.exec(r[3]);if(!r[1]||!r[2]||!m)return;
-      const k=r[1]+'|'+r[2]+'|'+m[1]+m[2].padStart(2,'0'),day=+m[3];if(!done.has(k)||day<done.get(k))done.set(k,day)});
-    CT={need,done};
+      const k=r[1]+'|'+r[2]+'|'+m[1]+m[2].padStart(2,'0'),day=+m[3];if(!done.has(k)||day<done.get(k))done.set(k,day);cnt.set(k,(cnt.get(k)||0)+1)});
+    CT={need,done,cnt};
   }catch(e){CT={need:null,done:null};setTimeout(()=>_showToast('陳列查核資料讀不到，傳統通路先只看訪頻',5000),1500)}
 }
 function ctEval(s){
   const it=CT.need&&CT.need.get(s.code);if(!it||!s.ym)return null;
   const miss=[];let day=0;
   it.forEach(x=>{const dd=CT.done.get(s.code+'|'+x+'|'+s.ym);if(dd==null)miss.push(x);else day=Math.max(day,dd)});
-  s.ctNeed=it;s.ctMiss=miss;s.ctDay=miss.length?null:day;
+  s.ctNeed=it;s.ctMiss=miss;s.ctDay=miss.length?null:day;s.ctCnt=it.map(x=>CT.cnt.get(s.code+'|'+x+'|'+s.ym)||0);
   return miss.length?'未達':'已達';
 }
 /* thresholds 留空：主要組合的等級只看訪頻那張表；dayOf＝進度總覽「哪天達成」；lines＝店家清單那一行 */
@@ -15333,7 +15333,7 @@ function rowHtml(d,ch){
   rowLines(d,ch).forEach(([t,ok])=>{
     if(/^最後 /.test(t)){last=t.split(' ')[1];return}
     if(t==='本期沒有到訪紀錄')return;
-    if(/^陳列 /.test(t)&&d.ctNeed){d.ctNeed.forEach(it=>{const no=d.ctMiss.includes(it);chips.push('<span class="'+(no?'no':'ok')+'">'+esc(it)+(no?' ✖':' ✔')+'</span>')});return}
+    if(/^陳列 /.test(t)&&d.ctNeed){d.ctNeed.forEach((it,i)=>{const n=(d.ctCnt||[])[i]||0;chips.push('<span class="'+(n?'ok':'no')+'">'+esc(it)+' '+(n?n:'✖')+'</span>')});return}   /* 沒查＝✖，查過＝當月次數（使用者 2026-12-16） */
     chips.push('<span'+(ok==null?'':' class="'+(ok?'ok':'no')+'"')+'>'+esc(chipText(t,ok))+'</span>');
   });
   /* 該有的都要有（使用者 2026-12-16）：店名、等級、最後到訪／型態｜店碼＋各項狀態 */
